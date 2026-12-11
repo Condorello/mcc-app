@@ -21,7 +21,7 @@ from pathlib import Path
 
 from common import Problem, PublicOnlyRedirects, log, public_host
 
-LANGUAGES = ("pt", "en")
+LANGUAGES = ("it", "en")
 KEY_RE = re.compile(r"^web-[a-z0-9-]{1,60}$")
 MAX_IMAGE = 10 * 1024 * 1024
 W, H = 640, 400  # photo size used by the recipe repository (tools/fetch_images.py)
@@ -30,11 +30,22 @@ W, H = 640, 400  # photo size used by the recipe repository (tools/fetch_images.
 # has that tag (written with "&" or "and"/"e", in any case), so every repository keeps its own tag names; anything
 # else is matched to the repository's tags case-insensitively, or kept as the AI wrote it.
 TAG_SYNONYMS = {
-    "en": {"vegetarian": "Vegetarian & Vegan", "vegan": "Vegetarian & Vegan", "dessert": "Desserts",
-           "sauce": "Sauces & dips", "sauces": "Sauces & dips", "dip": "Sauces & dips", "dips": "Sauces & dips",
-           "bread": "Baking", "cake": "Baking", "pastry": "Baking", "seafood": "Fish", "fish & seafood": "Fish",
-           "salad": "Salads", "pasta & noodles": "Pasta", "noodles": "Pasta", "beef": "Meat", "pork": "Meat",
-           "chicken": "Meat", "lamb": "Meat", "one pot": "One-Pot", "all in one": "All-in-One"},
+    "en": {"vegetarian": "Vegetarian and vegan", "vegan": "Vegetarian and vegan", "dessert": "Desserts", "sweets": "Desserts",
+           "sauce": "Dips and spreads", "sauces": "Dips and spreads", "sauces & dips": "Dips and spreads", "dip": "Dips and spreads",
+           "dips": "Dips and spreads", "bread": "Bread and baking", "baking": "Bread and baking", "cake": "Bread and baking",
+           "pastry": "Bread and baking", "seafood": "Fish and seafood", "fish": "Fish and seafood", "salad": "Sides and salads",
+           "salads": "Sides and salads", "sides": "Sides and salads", "pasta": "Pasta and rice", "rice": "Pasta and rice",
+           "noodles": "Pasta and rice", "beef": "Meat", "pork": "Meat", "chicken": "Meat", "lamb": "Meat", "soup": "Soups",
+           "drinks": "Drinks and smoothies", "smoothie": "Drinks and smoothies", "one pot": "One-pot meals", "one-pot": "One-pot meals",
+           "all in one": "One-pot meals"},
+    "it": {"vegetariano": "Vegetariano e vegano", "vegano": "Vegetariano e vegano", "dolce": "Dolci", "dessert": "Dolci",
+           "torta": "Dolci", "torte": "Dolci", "salsa": "Salse e creme spalmabili", "salse": "Salse e creme spalmabili",
+           "creme": "Salse e creme spalmabili", "crema": "Salse e creme spalmabili", "pane": "Pane e lievitati",
+           "lievitati": "Pane e lievitati", "pesce": "Pesce e frutti di mare", "frutti di mare": "Pesce e frutti di mare",
+           "insalata": "Contorni e insalate", "insalate": "Contorni e insalate", "contorni": "Contorni e insalate",
+           "pasta": "Primi piatti", "riso": "Primi piatti", "primi": "Primi piatti", "manzo": "Carne", "maiale": "Carne",
+           "pollo": "Carne", "agnello": "Carne", "zuppa": "Zuppe", "minestra": "Zuppe", "frullati": "Bevande e frullati",
+           "bevande": "Bevande e frullati", "one pot": "Piatti unici", "piatto unico": "Piatti unici"},
     "pt": {"vegetariano": "Vegetariano e vegano", "vegano": "Vegetariano e vegano", "sobremesa": "Sobremesas",
            "doces": "Sobremesas", "molho": "Molhos", "pão": "Pastelaria e padaria", "bolos": "Pastelaria e padaria",
            "pastelaria": "Pastelaria e padaria", "marisco": "Peixe", "peixe e marisco": "Peixe", "salada": "Saladas",
@@ -88,17 +99,17 @@ def repo_validator(repo: Path):
 
 
 def check(body, repo: Path):
-    """Returns (key, {"pt": recipe, "en": recipe}) or raises Problem(422)."""
+    """Returns (key, {"it": recipe, "en": recipe}) or raises Problem(422)."""
     if not isinstance(body, dict):
         raise Problem(422, "the body must be a JSON object with key and recipes")
     key, recipes = body.get("key"), body.get("recipes")
     if not isinstance(key, str) or not KEY_RE.fullmatch(key):
         raise Problem(422, "key must look like web-<lowercase-words-with-dashes> (at most 60 characters)")
     if not isinstance(recipes, list) or len(recipes) != 2 or not all(isinstance(r, dict) for r in recipes):
-        raise Problem(422, "recipes must hold exactly two recipes, one in Portuguese and one in English")
+        raise Problem(422, "recipes must hold exactly two recipes, one in Italian and one in English")
     by_lang = {r.get("language"): r for r in recipes}
     if set(by_lang) != set(LANGUAGES):
-        raise Problem(422, "recipes must hold exactly one Portuguese (pt) and one English (en) recipe")
+        raise Problem(422, "recipes must hold exactly one Italian (it) and one English (en) recipe")
     validate = repo_validator(repo)
     for lang, r in by_lang.items():
         if r.get("id") != f"{key}-{lang}":
@@ -106,9 +117,9 @@ def check(body, repo: Path):
         problems = (validate(r) if validate else []) + machine_limits(r)
         if problems:
             raise Problem(422, f"the {lang} recipe is not valid: {'; '.join(problems[:3])}")
-    if structure(by_lang["pt"]) != structure(by_lang["en"]):
-        raise Problem(422, "the Portuguese and English recipes must have the same steps, amounts and settings")
-    if by_lang["pt"].get("image") != by_lang["en"].get("image"):
+    if structure(by_lang["it"]) != structure(by_lang["en"]):
+        raise Problem(422, "the Italian and English recipes must have the same steps, amounts and settings")
+    if by_lang["it"].get("image") != by_lang["en"].get("image"):
         raise Problem(422, "both languages must use the same photo")
     return key, by_lang
 
@@ -165,7 +176,7 @@ def store_photo(url: str, repo: Path) -> str:
 
 def photo(by_lang: dict, repo: Path):
     """Stores the recipe's photo in the repository and points both languages at it; drops it when that fails."""
-    image = by_lang["pt"].get("image")
+    image = by_lang["it"].get("image")
     rel = None
     if isinstance(image, str) and image.startswith(("http://", "https://")):
         try:
@@ -243,7 +254,7 @@ class Uploader:
         if not h:
             return None
         names = self.git("show", "--name-only", "--format=", h).stdout.split()
-        m = next((re.fullmatch(r"recipes/(.+)-pt\.json", n) for n in names if re.fullmatch(r"recipes/.+-pt\.json", n)), None)
+        m = next((re.fullmatch(r"recipes/(.+)-it\.json", n) for n in names if re.fullmatch(r"recipes/.+-it\.json", n)), None)
         if not m:
             return None
         key = m.group(1)

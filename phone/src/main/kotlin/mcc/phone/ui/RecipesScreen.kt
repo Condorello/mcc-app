@@ -146,7 +146,7 @@ fun RecipeList(modifier: Modifier, selected: String?, onOpen: (RecipeIndex.Entry
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     // each recipe once, in the app language (Settings → Language)
-    val inLang = remember(rs.index) { rs.index.visible(L.s.code.takeIf { it == "en" } ?: "pt") }
+    val inLang = remember(rs.index) { rs.index.visible(L.s.code.takeIf { it == "en" || it == "pt" } ?: "it") }
     val tags = remember(inLang) { inLang.flatMap { it.tags }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10).map { it.key } }
     val favKeys by Recipes.favourites.collectAsState()
     val favs = remember(inLang, favKeys) { inLang.filter { mcc.app.recipeKey(it.id) in favKeys }.sortedBy { favKeys.indexOf(mcc.app.recipeKey(it.id)) } }

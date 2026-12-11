@@ -62,7 +62,7 @@ class AiClient(private val address: String, private val model: String, private v
             isUrl -> http("GET", input, null, 20_000, ai = false).let { pageText(it) to pageImage(it, input) }
             else -> input to null
         }
-        val user = "Recipe language: ${if (lang == "pt") "European Portuguese (pt-PT)" else "English"}.\n" +
+        val user = "Recipe language: ${if (lang == "en") "English" else if (lang == "pt") "European Portuguese (pt-PT)" else "Italian (it-IT)"}.\n" +
             (if (input.startsWith("http")) "Source URL: $input\n" else "") + "\n" + source.take(MAX_INPUT)
         val messages = mutableListOf(msg("system", SYSTEM), msg("user", user))
         var last: String? = null
@@ -138,10 +138,10 @@ class AiClient(private val address: String, private val model: String, private v
      * ("ai-tweak", ref = the original's key), and the apps then show the improved copy instead of the original.
      */
     fun tweak(r: Recipe, request: String, keepId: Boolean): Import {
-        val lang = r.language ?: "pt"
+        val lang = r.language ?: "it"
         val original = Recipe.json.encodeToJsonElement(Recipe.serializer(), r).jsonObject
-        val key = r.id.replace(Regex("-(pt|en)$"), "")
-        val user = "Recipe language: ${if (lang == "pt") "European Portuguese (pt-PT)" else "English"}.\n" +
+        val key = r.id.replace(Regex("-(pt|it|en)$"), "")
+        val user = "Recipe language: ${if (lang == "en") "English" else if (lang == "pt") "European Portuguese (pt-PT)" else "Italian (it-IT)"}.\n" +
             "Here is a guided recipe for this machine, as JSON:\n$original\n\n" +
             "Improve it as follows, keep everything else as it is, keep it in the same language and follow the machine limits:\n" +
             request.take(2000) + "\nReply with the complete JSON object only."
@@ -249,7 +249,7 @@ class AiClient(private val address: String, private val model: String, private v
         }.filter { it.isNotEmpty() }.joinToString(" ").take(MAX_INPUT)
 
     /**
-     * The same recipe in [to] ("pt" or "en"). Only the words go to the AI; steps, grams, times and temperatures are
+     * The same recipe in [to] ("it", "pt" or "en"). Only the words go to the AI; steps, grams, times and temperatures are
      * copied from [r], so a translation can never change what the machine does.
      */
     fun translate(r: Recipe, to: String): Recipe {
@@ -262,10 +262,10 @@ class AiClient(private val address: String, private val model: String, private v
             put("steps", JsonArray(r.steps.map { JsonPrimitive(it.text) }))
             put("notes", JsonArray(r.notes.map { JsonPrimitive(it) }))
         }
-        val target = if (to == "pt") "European Portuguese (pt-PT, as used in Portugal: \"frigorífico\", \"natas\", \"c. de sopa\")" else "British English"
+        val target = when (to) { "pt" -> "European Portuguese (pt-PT, as used in Portugal: \"frigorífico\", \"natas\", \"c. de sopa\")"; "it" -> "Italian (it-IT, as used in Italy: \"boccale\", \"misurino\", \"cucchiaio\", informal \"tu\" imperative)"; else -> "British English" }
         val messages = mutableListOf(
             msg("system", "You translate recipes. Reply with one JSON object of exactly the same shape and the same number of " +
-                "items in every list, every string translated to $target. Keep numbers and units as they are. Translate tags as a " +
+                "items in every list, every string translated to $target. Keep numbers and units as they are. Translate a tag with the matching name from this list (Italian / English): $TAG_LIST; any other tag as a " +
                 "cookbook would. Empty strings stay empty."),
             msg("user", texts.toString()),
         )
@@ -295,7 +295,7 @@ class AiClient(private val address: String, private val model: String, private v
             g.copy(group = g.group?.let { t["group"]?.jsonPrimitive?.content ?: it }, items = items.map { mcc.recipe.Ingredient(it) })
         }
         val out = r.copy(
-            id = r.id.replace(Regex("-(pt|en)$"), "") + "-$to", language = to,
+            id = r.id.replace(Regex("-(pt|it|en)$"), "") + "-$to", language = to,
             title = str("title")?.takeIf { it.isNotBlank() } ?: r.title, servings = r.servings?.let { str("servings") ?: it },
             tags = list(o["tags"]).ifEmpty { r.tags }, ingredients = ingredients, notes = notes,
             steps = r.steps.mapIndexed { i, s -> when (s) {
@@ -384,6 +384,12 @@ class AiClient(private val address: String, private val model: String, private v
 
         private const val MAX_INPUT = 14_000
 
+        /** One fixed set of categories (Italian / English), so the same kind of recipe always gets the same tag and the two languages pair up. */
+        private const val TAG_LIST = "Zuppe / Soups; Salse e creme spalmabili / Dips and spreads; Vegetariano e vegano / Vegetarian and vegan; " +
+            "Primi piatti / Pasta and rice; Carne / Meat; Pesce e frutti di mare / Fish and seafood; Contorni e insalate / Sides and salads; " +
+            "Dolci / Desserts; Pane e lievitati / Bread and baking; Colazione / Breakfast; Bevande e frullati / Drinks and smoothies; " +
+            "Piatti unici / One-pot meals"
+
         private val SYSTEM = """
 You turn recipes into guided recipes for the Monsieur Cuisine Connect, a Thermomix-like kitchen machine:
 a 3 litre bowl (2.5 litres of liquid at most at speed 10 or turbo) with a fixed blade, heater 37-130 °C, speeds 1-10,
@@ -438,7 +444,7 @@ For ordinary recipes, decide sensible machine steps yourself: chop onion/garlic 
 Write every text in the requested language, short and clear, one action per step. Weigh steps for what goes
 into the bowl by weight. Say when an accessory goes in or comes out, in its own step ("Put in the mixer attachment.",
 "Remove the mixer attachment."), and where the measuring beaker goes; never leave the mixer attachment in for a faster step.
-Keep the ingredient list with quantities. 1-3 short tags in the recipe language. No image.
+Keep the ingredient list with quantities. 1-3 tags, each taken in the recipe language from this fixed list (Italian / English): $TAG_LIST. Use only names from the list; add a different short tag only when none fits. No image.
 If the input is not a recipe, reply {"error":"short reason"}.
 """.trimIndent()
     }

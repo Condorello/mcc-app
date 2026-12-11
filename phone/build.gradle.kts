@@ -66,7 +66,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    androidResources { localeFilters += listOf("en", "pt") }
+    androidResources { localeFilters += listOf("en", "it", "pt") }
     lint { abortOnError = false; checkReleaseBuilds = false }
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/AL2.0", "META-INF/LGPL2.1") }
 }

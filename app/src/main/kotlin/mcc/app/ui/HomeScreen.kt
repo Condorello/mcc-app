@@ -204,7 +204,7 @@ class HomeScreen(app: AppUi) : Screen(app) {
             quickList.addView(label(S.tagFavourites, T.AMBER).apply { setPadding(0, 0, 0, T.dp(2)) })
             favs.forEach { e -> row(quickRow(e.title, e.image, e.totalMinutes) { openFavourite(e) }) }
         }
-        quickList.addView(label(if (lang == "pt") mcc.recipe.Programs.TAG_PT else mcc.recipe.Programs.TAG_EN).apply { setPadding(0, if (favs.isEmpty()) 0 else T.dp(14), 0, T.dp(2)) })
+        quickList.addView(label(mcc.recipe.Programs.tag(lang)).apply { setPadding(0, if (favs.isEmpty()) 0 else T.dp(14), 0, T.dp(2)) })
         mcc.recipe.Programs.cooking().filter { it.language == lang }.forEach { r -> row(programRow(r)) }
     }
 
@@ -219,7 +219,7 @@ class HomeScreen(app: AppUi) : Screen(app) {
         // "Ovos cozidos, moles" -> "Ovos moles", "Boiled eggs, soft" -> "Soft eggs": the variants stay distinct in a narrow row
         val label = if (", " !in r.title) r.title else {
             val (head, tail) = r.title.split(", ", limit = 2)
-            if (r.language == "pt") head.substringBefore(" ") + " " + tail
+            if (r.language != "en") head.substringBefore(" ") + " " + tail
             else tail.replaceFirstChar { it.uppercase() } + " " + head.substringAfterLast(" ")
         }
         return quickRow(label, r.image, r.totalMinutes) { app.cook(r) }

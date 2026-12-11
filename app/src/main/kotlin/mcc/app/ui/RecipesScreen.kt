@@ -209,7 +209,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
         // programs and the user's own recipes always come first
         if (app.prefs.cooked.isNotEmpty()) counts[S.tagCooked] = 1
         if (app.prefs.favourites.keys.isNotEmpty()) counts[S.tagFavourites] = 1
-        val pinned = listOf(S.tagFavourites, S.tagCooked, S.tagMine, mcc.recipe.Programs.TAG_PT, mcc.recipe.Programs.TAG_EN).filter { it in counts }
+        val pinned = listOf(S.tagFavourites, S.tagCooked, S.tagMine, mcc.recipe.Programs.TAG_IT, mcc.recipe.Programs.TAG_PT, mcc.recipe.Programs.TAG_EN).filter { it in counts }
         val tags = listOf<String?>(null) + pinned + counts.entries.filter { it.key !in pinned }.sortedByDescending { it.value }.map { it.key }
         for (t in tags) {
             val chip = T.text(c, t ?: S.all, 15f, T.TEXT, T.bold).apply {
@@ -528,7 +528,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
             Thread {
                 val res = runCatching { ai.importRecipe(input, lang) }
                 // and the other language straight away, so it shows whichever language the machine is set to
-                val other = if (lang == "pt") "en" else "pt"
+                val other = if (lang == "en") "it" else "en"
                 val translated = res.getOrNull()?.let { imp -> runCatching { ai.translate(imp.recipe, other) } }
                 view.post {
                     aiStarted = 0L; aiTick.run()
@@ -561,7 +561,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
             aiStarted = android.os.SystemClock.elapsedRealtime(); aiTick.run()
             Thread {
                 val res = runCatching { ai.tweak(r, request, keepId = mine) }
-                val other = if (r.language == "en") "pt" else "en"
+                val other = if (r.language == "en") "it" else "en"
                 val translated = res.getOrNull()?.let { imp -> runCatching { ai.translate(imp.recipe, other) } }
                 view.post {
                     aiStarted = 0L; aiTick.run()

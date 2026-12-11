@@ -63,7 +63,7 @@ object Importer {
     fun start(input: String) {
         if (_state.value is State.Working || input.isBlank()) return
         val lang = app.prefs.languageCode()
-        val other = if (lang == "pt") "en" else "pt"
+        val other = if (lang == "en") "it" else "en"
         _state.value = State.Working(Stage.READING, System.currentTimeMillis())
         app.scope.launch {
             val res = withContext(Dispatchers.IO) {
@@ -110,7 +110,7 @@ object Importer {
                     val c = ai()
                     val imp = c.revise(ready.imp, feedback.trim())
                     _state.value = State.Working(Stage.TRANSLATING, System.currentTimeMillis())
-                    State.Ready(imp, translate(c, imp.recipe, if (imp.recipe.language == "pt") "en" else "pt"), ready.revisions + 1, tweakOf = ready.tweakOf)
+                    State.Ready(imp, translate(c, imp.recipe, if (imp.recipe.language == "en") "it" else "en"), ready.revisions + 1, tweakOf = ready.tweakOf)
                 }
             }
             _state.value = res.getOrElse { e ->
@@ -129,7 +129,7 @@ object Importer {
      */
     fun tweak(r: Recipe, request: String, mine: Boolean) {
         if (_state.value is State.Working || request.isBlank()) return
-        val other = if (r.language == "en") "pt" else "en"
+        val other = if (r.language == "en") "it" else "en"
         _state.value = State.Working(Stage.REVISING, System.currentTimeMillis())
         sheet.value = true
         app.scope.launch {
@@ -155,8 +155,8 @@ object Importer {
         val pub = publisher()
         _state.value = State.Working(Stage.PUBLISHING, System.currentTimeMillis())
         app.scope.launch {
-            val pt = if (ready.main.language == "pt") ready.main else other
-            val sent = withContext(Dispatchers.IO) { runCatching { pub.publish(RecipePublisher.keyFor(pt.title), listOf(ready.main, other), ready.uploadKey) } }
+            val local = if (ready.main.language == "en") other else ready.main
+            val sent = withContext(Dispatchers.IO) { runCatching { pub.publish(RecipePublisher.keyFor(local.title), listOf(ready.main, other), ready.uploadKey) } }
             val key = sent.getOrElse { e ->
                 val why = P.s.publishFailed(e.message ?: e.javaClass.simpleName)
                 _state.value = ready.copy(error = why)

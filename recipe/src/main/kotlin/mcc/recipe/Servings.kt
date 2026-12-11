@@ -32,9 +32,9 @@ object Servings {
         val base = base(r) ?: return r
         if (people == base.count || people < 1) return r
         val k = people.toDouble() / base.count
-        val comma = r.language == "pt" || r.language == "de" || (r.language == null && looksComma(r))
+        val comma = r.language == "pt" || r.language == "it" || r.language == "de" || (r.language == null && looksComma(r))
         val heads = r.ingredients.flatMap { it.items }.mapNotNull { headWord(it.text) }.map(::stem).toSet()
-        val s = Scaler(k, comma, heads, r.language ?: if (comma) "pt" else "en")
+        val s = Scaler(k, comma, heads, r.language ?: if (comma) "it" else "en")
         return r.copy(
             servings = "$people ${base.unit}".trim(),
             ingredients = r.ingredients.map { g ->
@@ -61,9 +61,9 @@ object Servings {
     private val UNITS_BIG = setOf("kg", "l")
     /** Words that make a number something other than an amount, even if an ingredient line happens to start with one. */
     private val NEVER = setOf("cm", "mm", "min", "minuto", "minute", "segundo", "second", "seg", "sec", "hora", "hour", "h", "dia", "day",
-        "vez", "veze", "time", "grau", "degree", "velocidade", "speed", "nível", "nivel", "level", "passo", "step", "°c", "ºc", "°", "º", "%", "x")
-    private val NOT_AFTER = setOf("tipo", "type", "classe", "class", "velocidade", "speed", "nível", "nivel", "level", "passo", "step", "nº", "no.")
-    private val FILLER = setOf("de", "of", "do", "da", "dos", "das")
+        "vez", "veze", "volta", "volte", "minuti", "secondi", "ora", "ore", "giorno", "giorni", "gradi", "velocità", "livello", "passaggio", "time", "grau", "degree", "velocidade", "speed", "nível", "nivel", "level", "passo", "step", "°c", "ºc", "°", "º", "%", "x")
+    private val NOT_AFTER = setOf("tipo", "type", "classe", "class", "velocità", "velocidade", "speed", "nível", "nivel", "level", "passo", "step", "nº", "no.")
+    private val FILLER = setOf("de", "of", "do", "da", "dos", "das", "di", "del", "della", "dei", "delle", "d'")
 
     private fun value(t: String): Double {
         val s = t.replace(" ", "")
@@ -141,7 +141,26 @@ object Servings {
             val core = raw.trimEnd(',', ';', ':', '.', ')', '!', '?')
             val tail = raw.substring(core.length)
             if (core.length < 3 || !core.all { it.isLetter() } || clean(core) in ABBREV) return raw
-            val w = if (lang == "pt") {
+            val w = if (lang == "it") {
+                if (plural) when {
+                    core == "uovo" -> "uova"
+                    core.endsWith("io") && core.length > 4 -> core.dropLast(1)
+                    core.endsWith("co") || core.endsWith("go") -> core.dropLast(1) + "hi"
+                    core.endsWith("o") -> core.dropLast(1) + "i"
+                    core.endsWith("a") -> core.dropLast(1) + "e"
+                    core.endsWith("e") -> core.dropLast(1) + "i"
+                    else -> core
+                } else when {
+                    core == "uova" -> "uovo"
+                    core.endsWith("chi") -> core.dropLast(1) + "o"
+                    core.endsWith("ghi") -> core.dropLast(1) + "o"
+                    core.endsWith("ai") -> core + "o"
+                    core.endsWith("oni") -> core.dropLast(1) + "e"
+                    core.endsWith("i") -> core.dropLast(1) + "o"
+                    core.endsWith("e") -> core.dropLast(1) + "a"
+                    else -> core
+                }
+            } else if (lang == "pt") {
                 if (plural) when {
                     core.last().lowercaseChar() in "aeiouéóá" -> core + "s"
                     core.last().lowercaseChar() in "rz" -> core + "es"
@@ -184,9 +203,9 @@ object Servings {
 
     private enum class Kind { MASS, BIG, COUNT, WHOLE }
     /** Things nobody halves: eggs, yolks and whites are rounded to whole ones (at least 1). */
-    private val WHOLE = setOf("ovo", "gema", "clara", "egg", "yolk")
+    private val WHOLE = setOf("ovo", "gema", "clara", "egg", "yolk", "uovo", "uova", "tuorlo", "tuorli", "albume", "albumi")
     private fun whole(v: Double) = maxOf(1.0, floor(v + 0.5))
-    private val ABBREV = setOf("tsp", "tbsp", "emb", "pkt", "pck", "sachet")
+    private val ABBREV = setOf("tsp", "tbsp", "emb", "pkt", "pck", "sachet", "cucch")
 
     private fun rounded(v: Double): Double = when {
         v < 1 -> maxOf(0.25, (v * 4).roundToInt() / 4.0)

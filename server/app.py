@@ -2,7 +2,7 @@
 """mcc-app server: recipe uploads from the apps, and video transcripts for the AI recipe import.
 
   GET  /  and  /health   no auth, for Docker and uptime monitors
-  POST /v1/recipes       add a recipe (pt + en) to the recipe repository   (docs/RECIPE-UPLOAD.md)
+  POST /v1/recipes       add a recipe (it + en) to the recipe repository   (docs/RECIPE-UPLOAD.md)
   POST /v1/transcript    what is said in a cooking video                   (server/README.md)
 
 Both POSTs need "Authorization: Bearer <MCC_TOKEN>". Settings: README.md and .env.example.

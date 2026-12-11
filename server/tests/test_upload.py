@@ -14,16 +14,16 @@ from settings import Settings
 
 
 def recipe(lang, key="web-test-soup", speed=1):
-    return {"format": "mcc-recipe/1", "id": f"{key}-{lang}", "title": "Sopa" if lang == "pt" else "Soup",
-            "language": lang, "tags": ["sopa" if lang == "pt" else "soups"],
-            "ingredients": [{"items": [{"text": "500 g água" if lang == "pt" else "500 g water"}]}],
-            "steps": [{"type": "weigh", "text": "Água." if lang == "pt" else "Water.", "grams": 500},
+    return {"format": "mcc-recipe/1", "id": f"{key}-{lang}", "title": "Sopa" if lang == "it" else "Soup",
+            "language": lang, "tags": ["sopa" if lang == "it" else "soups"],
+            "ingredients": [{"items": [{"text": "500 g água" if lang == "it" else "500 g water"}]}],
+            "steps": [{"type": "weigh", "text": "Água." if lang == "it" else "Water.", "grams": 500},
                       {"type": "machine", "text": "", "mode": "run",
                        "segments": [{"seconds": 600, "speed": speed, "tempC": 100, "reverse": False}]}]}
 
 
 def body(key="web-test-soup", **kw):
-    return {"key": key, "recipes": [recipe("pt", key, **kw), recipe("en", key, **kw)]}
+    return {"key": key, "recipes": [recipe("it", key, **kw), recipe("en", key, **kw)]}
 
 
 class Checks(unittest.TestCase):
@@ -37,14 +37,14 @@ class Checks(unittest.TestCase):
     def test_valid(self):
         key, by_lang = upload.check(body(), self.repo)
         self.assertEqual("web-test-soup", key)
-        self.assertEqual({"pt", "en"}, set(by_lang))
+        self.assertEqual({"it", "en"}, set(by_lang))
 
     def test_key_pattern(self):
         self.assertEqual(422, self.problem(body(key="Not A Key")).status)
 
     def test_one_language_each(self):
         b = body()
-        b["recipes"][1]["language"] = "pt"
+        b["recipes"][1]["language"] = "it"
         self.assertIn("exactly one", str(self.problem(b)))
 
     def test_ids(self):
@@ -72,10 +72,10 @@ class Checks(unittest.TestCase):
     def test_tags_mapped_to_repository_tags(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d, "index.json").write_text(json.dumps({"recipes": [
-                {"language": "pt", "tags": ["Sopas"]}, {"language": "en", "tags": ["Soups"]}]}))
-            by_lang = {"pt": {"tags": ["SOPAS", "sobremesa", "Natal"]}, "en": {"tags": ["soups", "vegan"]}}
+                {"language": "it", "tags": ["Zuppe"]}, {"language": "en", "tags": ["Soups"]}]}))
+            by_lang = {"it": {"tags": ["ZUPPE", "pizza", "Natale"]}, "en": {"tags": ["soups", "vegan"]}}
             upload.map_tags(by_lang, Path(d))
-        self.assertEqual(["Sopas", "sobremesa", "Natal"], by_lang["pt"]["tags"])  # no Sobremesas in this repository
+        self.assertEqual(["Zuppe", "pizza", "Natale"], by_lang["it"]["tags"])
         self.assertEqual(["Soups", "vegan"], by_lang["en"]["tags"])
 
     def test_synonyms_use_the_repositorys_own_spelling(self):
@@ -83,12 +83,12 @@ class Checks(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 Path(d, "index.json").write_text(json.dumps({"recipes": [
                     {"language": "en", "tags": [repo_tag, "Desserts"]},
-                    {"language": "pt", "tags": ["Vegetariano e vegano", "Sobremesas"]}]}))
+                    {"language": "it", "tags": ["Vegetariano e vegano", "Dolci"]}]}))
                 by_lang = {"en": {"tags": ["vegan", "VEGETARIAN AND VEGAN", "dessert"]},
-                           "pt": {"tags": ["vegano", "sobremesa"]}}
+                           "it": {"tags": ["vegano", "dolce"]}}
                 upload.map_tags(by_lang, Path(d))
             self.assertEqual([repo_tag, "Desserts"], by_lang["en"]["tags"])
-            self.assertEqual(["Vegetariano e vegano", "Sobremesas"], by_lang["pt"]["tags"])
+            self.assertEqual(["Vegetariano e vegano", "Dolci"], by_lang["it"]["tags"])
 
 
 # a stand-in for the template's tools/build_index.py: rejects titles containing REJECT, else writes index.json
@@ -135,10 +135,10 @@ class RepositoryFlow(unittest.TestCase):
         return sh("git", "--git-dir", str(self.remote), "ls-tree", "-r", "--name-only", "main").split()
 
     def test_add_then_409(self):
-        self.assertEqual({"key": "web-test-soup", "ids": ["web-test-soup-pt", "web-test-soup-en"]},
+        self.assertEqual({"key": "web-test-soup", "ids": ["web-test-soup-it", "web-test-soup-en"]},
                          self.up.add(body()))
         files = self.remote_files()
-        self.assertIn("recipes/web-test-soup-pt.json", files)
+        self.assertIn("recipes/web-test-soup-it.json", files)
         self.assertIn("recipes/web-test-soup-en.json", files)
         log = sh("git", "--git-dir", str(self.remote), "log", "-1", "--format=%an|%s", "main").strip()
         self.assertEqual("mcc-upload|Add Soup (phone import)", log)
@@ -173,7 +173,7 @@ class RepositoryFlow(unittest.TestCase):
             self.up.add(copy.deepcopy(b))
         self.assertEqual(422, cm.exception.status)
         self.assertIn("INVALID web-test-soup-en.json: rejected by the test", str(cm.exception))
-        self.assertNotIn("recipes/web-test-soup-pt.json", self.remote_files())
+        self.assertNotIn("recipes/web-test-soup-it.json", self.remote_files())
         self.assertEqual("", sh("git", "status", "--porcelain", cwd=self.s.repo_dir))  # clone left clean
 
 

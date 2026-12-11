@@ -45,7 +45,7 @@ as Home Assistant**, so it needs no server on the tablet and no Google services:
   while it runs (the tile asks first). App shortcuts (long-press the icon) open Machine, Recipes or the list.
 - **Foldables and tablets**: on a wide screen (e.g. Galaxy Z Fold unfolded) a side rail and two panes. The machine
   sits next to the recipe it is cooking, and the recipe list next to the open recipe.
-- Light and dark (follows the phone), English and European Portuguese.
+- Light and dark (follows the phone), Italian and English (Portuguese kept as a backup).
 
 ## What it cannot do
 

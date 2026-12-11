@@ -162,7 +162,7 @@ class SettingsScreen(app: AppUi) : Screen(app) {
 
         // ---- left: how the machine looks and behaves ----
         val lc = card("language", S.language, Icon.GLOBE, T.AMBER)
-        lc.addView(segment(listOf("pt" to "Português", "en" to "English"), p.uiLanguage) { app.setLanguage(it) }, lp(-1, T.dp(54)))
+        lc.addView(segment(listOf("it" to "Italiano", "en" to "English"), p.uiLanguage) { app.setLanguage(it) }, lp(-1, T.dp(54)))
 
         val ac = card("appearance", S.appearance, Icon.SUN, T.AMBER)
         themeSeg = segment(listOf("auto" to S.themeAuto, "day" to S.themeDay, "night" to S.themeNight), p.theme) { app.setTheme(it) }

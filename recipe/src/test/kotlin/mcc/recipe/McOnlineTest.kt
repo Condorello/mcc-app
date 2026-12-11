@@ -133,4 +133,10 @@ class McOnlineTest {
         assertEquals("en-US", McOnline.headers("en")["Accept-Language"])
         assertEquals("web", McOnline.headers("pt")["device-type"])
     }
+
+    @Test fun italianApiLanguageAndTexts() {
+        assertEquals("it-IT", McOnline.apiLanguage("it"))
+        assertTrue(McOnline.memberNote("it").startsWith("Ricetta di un utente"))
+        assertEquals("Cottura lenta: 4 h a 90 °C.", McOnline.programLabel("slowcooking", 14400, 90, "it"))
+    }
 }

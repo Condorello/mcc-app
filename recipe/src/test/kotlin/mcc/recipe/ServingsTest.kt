@@ -93,4 +93,9 @@ class ServingsTest {
         assertEquals(1..4, Servings.range(Servings.Base(1, "jar")))
         assertEquals(1..12, Servings.range(Servings.Base(4, "portions")))
     }
+
+    @Test fun italianPlurals() {
+        val r = recipe("it", "2 porzioni", listOf("1 uovo (classe M)", "1 spicchio d'aglio", "200 g di farina"), listOf(Step.Instruction("x"))).forPeople(4)
+        assertEquals(listOf("2 uova (classe M)", "2 spicchi d'aglio", "400 g di farina"), r.ingredients[0].items.map { it.text })
+    }
 }

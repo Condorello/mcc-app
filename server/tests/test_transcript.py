@@ -18,9 +18,9 @@ class Choice(unittest.TestCase):
                 "automatic_captions": {"en-orig": [{}], "pt": [{}]}}
         self.assertEqual(("en", False), transcript.choose_track(info))
 
-    def test_portuguese_before_english_when_language_unknown(self):
-        info = {"subtitles": {"en": [{}], "pt-BR": [{}], "pt": [{}]}}
-        self.assertEqual(("pt", False), transcript.choose_track(info))
+    def test_italian_before_english_when_language_unknown(self):
+        info = {"subtitles": {"en": [{}], "it": [{}], "pt": [{}]}}
+        self.assertEqual(("it", False), transcript.choose_track(info))
 
     def test_automatic_original_never_a_translation(self):
         info = {"language": "pt", "automatic_captions": {"en": [{}], "pt-orig": [{}], "pt": [{}], "fr": [{}]}}

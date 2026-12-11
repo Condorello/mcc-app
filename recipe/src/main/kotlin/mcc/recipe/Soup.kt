@@ -62,63 +62,63 @@ object Soup {
         val parts = r.source!!.ref!!.removePrefix(REF).split(':')
         val kind = runCatching { Kind.valueOf(parts[0]) }.getOrNull() ?: return null
         val o = Options(grams, kind, parts.getOrNull(1)?.toIntOrNull() ?: 2, parts.getOrNull(2) != "0")
-        return recipe(o, r.language ?: "pt")
+        return recipe(o, r.language ?: "it")
     }
 
     fun recipe(o: Options, lang: String): Recipe {
-        fun t(en: String, pt: String) = if (lang == "pt") pt else en
+        fun t(en: String, pt: String, it: String) = when (lang) { "pt" -> pt; "it" -> it; else -> en }
         val p = plan(o)
         val weighed = o.vegGrams != null
         val blended = o.blend > 0
         val steps = ArrayList<Step>()
         val ingredients = ArrayList<String>()
         if (o.onionBase) {
-            ingredients += t("1 onion (100 g), halved", "1 cebola (100 g) em metades")
-            ingredients += t("2 garlic cloves", "2 dentes de alho")
-            ingredients += t("30 g olive oil", "30 g de azeite")
-            steps += Step.Instruction(t("Put the onion and garlic in the empty bowl and close the lid.", "Coloque a cebola e o alho no copo vazio e feche a tampa."))
-            steps += Step.Machine(t("Chop.", "Picar."), Mode.RUN, listOf(Segment(5, 5)))
-            steps += Step.Weigh(t("Scrape down the sides with the spatula and add the olive oil.", "Raspe as paredes com a espátula e junte o azeite."), 30)
-            steps += Step.Machine(t("Soften the onion (the blade turns now and then).", "Refogar a cebola (a lâmina roda de vez em quando)."), Mode.ROAST, listOf(Segment(240, 0, 120)))
+            ingredients += t("1 onion (100 g), halved", "1 cebola (100 g) em metades", "1 cipolla (100 g), a metà")
+            ingredients += t("2 garlic cloves", "2 dentes de alho", "2 spicchi d'aglio")
+            ingredients += t("30 g olive oil", "30 g de azeite", "30 g di olio d'oliva")
+            steps += Step.Instruction(t("Put the onion and garlic in the empty bowl and close the lid.", "Coloque a cebola e o alho no copo vazio e feche a tampa.", "Metti la cipolla e l'aglio nel boccale vuoto e chiudi il coperchio."))
+            steps += Step.Machine(t("Chop.", "Picar.", "Trita."), Mode.RUN, listOf(Segment(5, 5)))
+            steps += Step.Weigh(t("Scrape down the sides with the spatula and add the olive oil.", "Raspe as paredes com a espátula e junte o azeite.", "Raschia le pareti con la spatola e aggiungi l'olio d'oliva."), 30)
+            steps += Step.Machine(t("Soften the onion (the blade turns now and then).", "Refogar a cebola (a lâmina roda de vez em quando).", "Fai appassire la cipolla (le lame girano ogni tanto)."), Mode.ROAST, listOf(Segment(240, 0, 120)))
         }
         if (weighed) {
-            ingredients += t("${p.vegGrams} g vegetables, peeled", "${p.vegGrams} g de legumes descascados")
-            ingredients += t("${p.waterGrams} g water", "${p.waterGrams} g de água")
+            ingredients += t("${p.vegGrams} g vegetables, peeled", "${p.vegGrams} g de legumes descascados", "${p.vegGrams} g di verdure sbucciate")
+            ingredients += t("${p.waterGrams} g water", "${p.waterGrams} g de água", "${p.waterGrams} g di acqua")
         } else {
-            ingredients += t("Vegetables, peeled: as many as you like (300 g to 1.2 kg)", "Legumes descascados: os que quiser (300 g a 1,2 kg)")
-            ingredients += t("Water: worked out from the vegetables", "Água: calculada a partir dos legumes")
+            ingredients += t("Vegetables, peeled: as many as you like (300 g to 1.2 kg)", "Legumes descascados: os que quiser (300 g a 1,2 kg)", "Verdure sbucciate: quante ne vuoi (da 300 g a 1,2 kg)")
+            ingredients += t("Water: worked out from the vegetables", "Água: calculada a partir dos legumes", "Acqua: calcolata in base alle verdure")
         }
-        ingredients += t("Salt (about 1 tsp per litre) and olive oil to serve", "Sal (cerca de 1 c. chá por litro) e azeite para servir")
+        ingredients += t("Salt (about 1 tsp per litre) and olive oil to serve", "Sal (cerca de 1 c. chá por litro) e azeite para servir", "Sale (circa 1 cucchiaino per litro) e olio d'oliva per servire")
         val weigh = t(" Then tap Next: the machine weighs them and works out the water and the time.",
-            " Depois toque em Seguinte: a máquina pesa-os e calcula a água e o tempo.")
+            " Depois toque em Seguinte: a máquina pesa-os e calcula a água e o tempo.", " Poi tocca Avanti: la macchina le pesa e calcola acqua e tempo.")
         if (blended) {
-            steps += Step.Weigh(t("Add the vegetables in rough pieces (about 4 cm), as many as you like.", "Junte os legumes em pedaços grosseiros (cerca de 4 cm), os que quiser.") + weigh, MAX_VEG, measure = true)
-            steps += Step.Machine(t("Chop the vegetables, so they cook faster.", "Picar os legumes, para cozerem mais depressa."), Mode.RUN, listOf(Segment(6, 5)))
+            steps += Step.Weigh(t("Add the vegetables in rough pieces (about 4 cm), as many as you like.", "Junte os legumes em pedaços grosseiros (cerca de 4 cm), os que quiser.", "Aggiungi le verdure a pezzi grossi (circa 4 cm), quante ne vuoi.") + weigh, MAX_VEG, measure = true)
+            steps += Step.Machine(t("Chop the vegetables, so they cook faster.", "Picar os legumes, para cozerem mais depressa.", "Trita le verdure, così cuociono prima."), Mode.RUN, listOf(Segment(6, 5)))
         } else {
             steps += Step.Weigh(t("Add the vegetables cut into small cubes (1 to 2 cm), the firm ones the smallest, as many as you like.",
-                "Junte os legumes cortados em cubos pequenos (1 a 2 cm), os mais rijos mais pequenos, os que quiser.") + weigh, MAX_VEG, measure = true)
+                "Junte os legumes cortados em cubos pequenos (1 a 2 cm), os mais rijos mais pequenos, os que quiser.", "Aggiungi le verdure a cubetti (da 1 a 2 cm), quelle più sode più piccole, quante ne vuoi.") + weigh, MAX_VEG, measure = true)
         }
-        steps += Step.Weigh(t("Add the water and the salt.", "Junte a água e o sal."), p.waterGrams)
+        steps += Step.Weigh(t("Add the water and the salt.", "Junte a água e o sal.", "Aggiungi l'acqua e il sale."), p.waterGrams)
         // chunky: reverse at speed 1, the blunt side of the blade stirs without cutting the pieces
-        steps += Step.Machine(t("Cook the soup.", "Cozer a sopa."), Mode.RUN, listOf(Segment(p.cookSeconds, 1, 100, reverse = !blended)))
+        steps += Step.Machine(t("Cook the soup.", "Cozer a sopa.", "Cuoci la zuppa."), Mode.RUN, listOf(Segment(p.cookSeconds, 1, 100, reverse = !blended)))
         if (blended) {
-            steps += Step.Instruction(t("Put the measuring cup in the lid: the soup is hot.", "Coloque o copo medidor na tampa: a sopa está quente."))
-            steps += Step.Machine(t("Blend, speeding up gradually.", "Triturar, aumentando a velocidade aos poucos."), Mode.RUN, blendSegments(o.blend))
+            steps += Step.Instruction(t("Put the measuring cup in the lid: the soup is hot.", "Coloque o copo medidor na tampa: a sopa está quente.", "Inserisci il misurino nel coperchio: la zuppa è calda."))
+            steps += Step.Machine(t("Blend, speeding up gradually.", "Triturar, aumentando a velocidade aos poucos.", "Frulla aumentando gradualmente la velocità."), Mode.RUN, blendSegments(o.blend))
         }
-        steps += Step.Instruction(t("Taste, adjust the salt and serve with a drizzle of olive oil.", "Prove, rectifique o sal e sirva com um fio de azeite."))
+        steps += Step.Instruction(t("Taste, adjust the salt and serve with a drizzle of olive oil.", "Prove, rectifique o sal e sirva com um fio de azeite.", "Assaggia, regola di sale e servi con un filo d'olio d'oliva."))
         val total = p.vegGrams + p.waterGrams + (if (o.onionBase) BASE_GRAMS else 0)
         return Recipe(
-            format = Recipe.FORMAT, id = "program-soup-$lang", title = t("Vegetable soup", "Sopa de legumes"), language = lang,
+            format = Recipe.FORMAT, id = "program-soup-$lang", title = t("Vegetable soup", "Sopa de legumes", "Zuppa di verdure"), language = lang,
             image = Programs.ASSET + "reheat.jpg", // the bundled vegetable-soup photo (credits in THIRD-PARTY.md)
-            servings = if (weighed) t("${p.portions} portions", "${p.portions} doses") else null,
+            servings = if (weighed) t("${p.portions} portions", "${p.portions} doses", "${p.portions} porzioni") else null,
             totalMinutes = (p.cookSeconds / 60) + (if (o.onionBase) 6 else 0) + 5,
-            tags = listOf(if (lang == "pt") Programs.TAG_PT else Programs.TAG_EN),
+            tags = listOf(Programs.tag(lang)),
             source = Source(kind = "program", ref = REF + "${o.kind}:${o.blend}:${if (o.onionBase) 1 else 0}"),
             ingredients = listOf(IngredientGroup(items = ingredients.map { Ingredient(it) })), steps = steps,
             notes = listOf(if (weighed) t("Worked out for $total g in the bowl. If the vegetables are still firm, cook 5 more minutes at 100 °C, speed 1, in Manual.",
-                "Calculada para $total g no copo. Se os legumes ainda estiverem rijos, coza mais 5 minutos a 100 °C, velocidade 1, no Manual.")
+                "Calculada para $total g no copo. Se os legumes ainda estiverem rijos, coza mais 5 minutos a 100 °C, velocidade 1, no Manual.", "Calcolata per $total g nel boccale. Se le verdure sono ancora sode, cuoci altri 5 minuti a 100 °C, velocità 1, in Manuale.")
                 else t("The water and the cooking time are worked out from the weight of the vegetables when you add them.",
-                "A água e o tempo de cozedura são calculados a partir do peso dos legumes quando os juntar.")),
+                "A água e o tempo de cozedura são calculados a partir do peso dos legumes quando os juntar.", "Acqua e tempo di cottura vengono calcolati dal peso delle verdure quando le aggiungi.")),
         )
     }
 }

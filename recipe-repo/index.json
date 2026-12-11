@@ -1,6 +1,6 @@
 {
  "format": "mcc-index/1",
- "generated": "2026-11-24T12:34:52+00:00",
+ "generated": "2026-12-11T09:08:12+00:00",
  "recipes": [
   {
    "id": "sample-hummus-en",
@@ -31,6 +31,36 @@
    "image": null,
    "file": "recipes/sample-vegetable-soup-en.json",
    "sha256": "f5f3ed4c08861444d7230d754d7827090aa0d8b1400fc925d05c24748f3aa458"
+  },
+  {
+   "id": "sample-hummus-it",
+   "key": "sample-hummus",
+   "title": "Hummus",
+   "language": "it",
+   "tags": [
+    "Salse e creme spalmabili",
+    "Vegetariano e vegano",
+    "Esempio"
+   ],
+   "totalMinutes": 10,
+   "image": null,
+   "file": "recipes/sample-hummus-it.json",
+   "sha256": "2281774ea5e146927fc371786498df0124cd8109efcfa1018ac9be084871a677"
+  },
+  {
+   "id": "sample-vegetable-soup-it",
+   "key": "sample-vegetable-soup",
+   "title": "Zuppa di verdure semplice",
+   "language": "it",
+   "tags": [
+    "Zuppe",
+    "Vegetariano e vegano",
+    "Esempio"
+   ],
+   "totalMinutes": 45,
+   "image": null,
+   "file": "recipes/sample-vegetable-soup-it.json",
+   "sha256": "f8e53bd5530f0d6e54142683311ae220da09363858482aa28d508917805d0059"
   },
   {
    "id": "sample-hummus-pt",

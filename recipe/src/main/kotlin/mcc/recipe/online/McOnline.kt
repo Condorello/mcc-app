@@ -28,7 +28,7 @@ object McOnline {
     const val PAGE_SIZE = 100
     /** Headers the website sends; without device-type the API leaves the ingredient names out. */
     fun headers(lang: String) = mapOf("Accept-Language" to apiLanguage(lang), "device-type" to "web")
-    fun apiLanguage(lang: String) = if (lang == "en") "en-US" else "pt-PT"
+    fun apiLanguage(lang: String) = when (lang) { "en" -> "en-US"; "it" -> "it-IT"; else -> "pt-PT" }
 
     /** Recipe sources of the API: the website's own recipes, and the ones members published from the Smart app. */
     const val OFFICIAL = "official"
@@ -190,10 +190,12 @@ object McOnline {
     /** The first note of a member recipe, in the recipe's language. */
     fun memberNote(lang: String) =
         if (lang == "en") "Member recipe: written by a Monsieur Cuisine user; its settings are not checked by Monsieur Cuisine. Read each step before you start it."
+        else if (lang == "it") "Ricetta di un utente: scritta da un utente di Monsieur Cuisine; le sue impostazioni non sono controllate da Monsieur Cuisine. Leggi ogni passaggio prima di avviarlo."
         else "Receita de membro: escrita por um utilizador do Monsieur Cuisine; as definições não são verificadas pelo Monsieur Cuisine. Leia cada passo antes de o iniciar."
 
     private val modeLabels = setOf("mode", "modo", "customized", "steaming", "kneading", "roasting", "turbo", "ramp", "scale",
-        "cozedura ajustada", "cozer a vapor", "amassar", "dourar", "pesar", "rampa")
+        "cozedura ajustada", "cozer a vapor", "amassar", "dourar", "pesar", "rampa",
+        "modalità", "personalizzato", "cottura a vapore", "impastare", "rosolare", "pesare", "rampa di velocità")
 
     private fun convertStep(s: ApiStep, lang: String, notes: MutableList<String>): List<Step> {
         var text = clean(s.description)
@@ -256,6 +258,18 @@ object McOnline {
         return chunks.mapIndexed { k, c -> Step.Machine(if (k == 0) text else "", Mode.RUN, c) }
     }
 
+    private fun joiner(lang: String) = when (lang) { "en" -> " at "; "it" -> " a "; else -> " a " }
+    private fun programName(k: String, lang: String): String? = programNames[k]?.let { (en, pt) ->
+        when (lang) { "en" -> en; "it" -> programNamesIt[k] ?: en; else -> pt }
+    }
+    private val programNamesIt = mapOf(
+        "slowcooking" to "Cottura lenta", "sousvide" to "Sottovuoto", "fermentation" to "Fermentazione", "smoothie" to "Frullato",
+        "puree" to "Purè", "cookingeggs" to "Cottura uova", "ricecooking" to "Cottura del riso", "precleaning" to "Pre-pulizia",
+        "heatwater" to "Riscalda acqua", "heatingup" to "Riscaldamento", "opencooking" to "Cottura senza coperchio",
+        "kneadingprovedough" to "Lievitazione impasto", "foodprocessor" to "Robot da cucina", "citrusjuicer" to "Spremiagrumi",
+        "airfryer" to "Friggitrice ad aria", "contactgrill" to "Griglia a contatto",
+    )
+
     private val programNames = mapOf(
         "slowcooking" to ("Slow cooking" to "Cozedura lenta"), "sousvide" to ("Sous-vide" to "Sous-vide"),
         "fermentation" to ("Fermentation" to "Fermentação"), "smoothie" to ("Smoothie" to "Batido"),
@@ -314,23 +328,23 @@ object McOnline {
 
     /** "Cozedura lenta: 6 h a 90 °C." (the step text when the source has none). */
     fun programLabel(k: String, sec: Int, t: Int, lang: String): String {
-        val en = lang == "en"
-        val name = programNames[k]?.let { if (en) it.first else it.second } ?: k
+        val name = programName(k, lang) ?: k
         val parts = listOfNotNull(sec.takeIf { it > 0 }?.let(::duration), t.takeIf { it > 0 }?.let { "$it °C" })
-        return if (parts.isEmpty()) "$name." else "$name: " + parts.joinToString(if (en) " at " else " a ") + "."
+        return if (parts.isEmpty()) "$name." else "$name: " + parts.joinToString(joiner(lang)) + "."
     }
 
     /** "Monsieur Cuisine Smart program "Slow cooking": 4 h at 90 °C. …" in the recipe's language. */
     fun foreignProgram(mode: String, p: Setting?, lang: String): String {
         val en = lang == "en"
-        val name = programNames[key(mode)]?.let { if (en) it.first else it.second } ?: mode.replace('_', ' ')
+        val name = programName(key(mode), lang) ?: mode.replace('_', ' ')
         val parts = ArrayList<String>()
         val sec = p?.time ?: 0
         if (sec > 0) parts += duration(sec)
         if ((p?.temperature ?: 0) > 0) parts += "${p!!.temperature} °C"
-        p?.speed?.toInt()?.takeIf { it > 0 }?.let { parts += if (en) "speed $it" else "velocidade $it" }
-        val settings = if (parts.isEmpty()) "" else ": " + parts.joinToString(if (en) " at " else " a ")
+        p?.speed?.toInt()?.takeIf { it > 0 }?.let { parts += when (lang) { "en" -> "speed $it"; "it" -> "velocità $it"; else -> "velocidade $it" } }
+        val settings = if (parts.isEmpty()) "" else ": " + parts.joinToString(joiner(lang))
         return if (en) "Monsieur Cuisine Smart program \"$name\"$settings. This machine has no such program: do this step by hand."
+        else if (lang == "it") "Programma \"$name\" di Monsieur Cuisine Smart$settings. Questa macchina non ha questo programma: esegui questo passaggio a mano."
         else "Programa \"$name\" do Monsieur Cuisine Smart$settings. Esta máquina não tem este programa: faça este passo à mão."
     }
 

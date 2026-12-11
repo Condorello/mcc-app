@@ -3,13 +3,13 @@ package mcc.app.ui
 import mcc.recipe.RecipeIndex
 
 /**
- * The recipes to show, each one once, in the app language. Recipes exist in both languages (ids ending -pt / -en);
+ * The recipes to show, each one once, in the app language. Recipes exist in both languages (ids ending -it / -en; -pt is the old backup);
  * one that only has the other language still shows, in that language, rather than disappearing.
  */
 fun RecipeIndex.visible(prefer: String): List<RecipeIndex.Entry> = recipes.visible(prefer)
 
 fun List<RecipeIndex.Entry>.visible(prefer: String): List<RecipeIndex.Entry> {
-    val base = Regex("-(pt|en)$")
+    val base = Regex("-(pt|it|en)$")
     val seen = HashMap<String, Int>()
     val out = ArrayList<RecipeIndex.Entry>()
     for (e in this) {

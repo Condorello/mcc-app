@@ -2,7 +2,7 @@
 
 A small server for your own network that the apps use for two things:
 
-- **Recipe uploads** (`POST /v1/recipes`): the phone imports a recipe with the AI, in Portuguese and English, and
+- **Recipe uploads** (`POST /v1/recipes`): the phone imports a recipe with the AI, in Italian and English, and
   sends it here. The server checks it, adds it to **your private recipe repository** (made from
   [`recipe-repo/`](../recipe-repo)), pushes, and optionally redeploys your recipe server. The phone then finds the
   recipe in `index.json` and opens it on the machine.
@@ -48,7 +48,7 @@ then, the reply has everything transcribed so far, still `"partial": true`.
 How the transcript is found, in order:
 
 1. **Subtitles.** Subtitles written by people before automatic ones, and the video's own language before a
-   translation (then Portuguese, then English). They come back as plain text, without timestamps, repeated lines or
+   translation (then Italian, then English, then Portuguese). They come back as plain text, without timestamps, repeated lines or
    `[Music]` notes. `"source": "subtitles"`.
 2. **Speech-to-text.** No subtitles and `MCC_WHISPER_HOST` set: the audio only (at most `MCC_MAX_AUDIO_MINUTES`)
    is converted to 16 kHz mono 16-bit PCM with ffmpeg and sent to the Wyoming server in pieces of

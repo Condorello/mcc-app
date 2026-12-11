@@ -59,4 +59,13 @@ class AccessoriesTest {
         assertTrue(p.needs.isEmpty())
         assertEquals(Accessory.CUP, p.at(0).changes.single().accessory)
     }
+
+    @Test fun italianNamesAndVerbs() {
+        assertEquals(listOf(Accessory.MIXER to true), Accessories.mentions("Inserisci la farfalla nel boccale."))
+        assertEquals(listOf(Accessory.MIXER to false), Accessories.mentions("Togli la farfalla."))
+        assertEquals(listOf(Accessory.BASKET to false), Accessories.mentions("Estrai il cestello di cottura."))
+        assertEquals(listOf(Accessory.STEAMER_FLAT), Accessories.mentions("Usa il cestello vapore piano.").map { it.first })
+        assertTrue(AccessoryPlan.of(recipe(say("Inserisci la farfalla."), run(8))).at(1).mustRemoveMixer)
+        assertTrue(Accessories.mentions("Cuoci le farfalle.").isEmpty())
+    }
 }

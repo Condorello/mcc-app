@@ -27,7 +27,9 @@ except ImportError:  # pragma: no cover
 BLURHASH_CACHE = ".mcc-blurhash.json"
 
 # every recipe exists in all of these; the app shows the version that matches its own language
-LANGUAGES = ("pt", "en")
+LANGUAGES = ("it", "en")
+# the old Portuguese recipes are kept as a backup: accepted, but not required
+OPTIONAL_LANGUAGES = ("pt",)
 
 
 def missing_translations(entries: list[dict]) -> list[str]:
@@ -85,8 +87,8 @@ def main() -> int:
             bad += 1
             continue
         lang = r.get("language")
-        if lang not in LANGUAGES or not r["id"].endswith(f"-{lang}"):
-            print(f"INVALID {p.name}: language must be one of {', '.join(LANGUAGES)} and the id must end with "
+        if lang not in LANGUAGES + OPTIONAL_LANGUAGES or not r["id"].endswith(f"-{lang}"):
+            print(f"INVALID {p.name}: language must be one of {', '.join(LANGUAGES + OPTIONAL_LANGUAGES)} and the id must end with "
                   f"-<language>", file=sys.stderr)
             bad += 1
             continue

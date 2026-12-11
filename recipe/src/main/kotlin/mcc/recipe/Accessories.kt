@@ -4,19 +4,19 @@ package mcc.recipe
  * The original accessories of the Monsieur Cuisine Connect (manual IAN 290976, "Lieferumfang"), with the names Lidl's
  * own recipes use. The blade, bowl, lid and spatula are always there and are not tracked.
  */
-enum class Accessory(val en: String, val pt: String) {
+enum class Accessory(val en: String, val pt: String, val italian: String) {
     /** Rühraufsatz: speeds 1 to 4 only, never Turbo, never the spatula (manual pp. 7, 12, 13). */
-    MIXER("mixer attachment", "acessório batedor"),
+    MIXER("mixer attachment", "acessório batedor", "farfalla"),
     /** Kocheinsatz: sits in the bowl over the blade; at least 500 ml of water to cook or steam in it (p. 13, 24). */
-    BASKET("cooking pot", "acessório de cozer"),
+    BASKET("cooking pot", "acessório de cozer", "cestello di cottura"),
     /** Dampfgaraufsatz tief: locks onto the bowl in place of the lid, 1 litre of water in the bowl (p. 23). */
-    STEAMER("deep steamer basket", "acessório para vapor fundo"),
+    STEAMER("deep steamer basket", "acessório para vapor fundo", "cestello vapore profondo"),
     /** Dampfgaraufsatz flach: only on top of the deep one (p. 24). */
-    STEAMER_FLAT("shallow steamer basket", "acessório para vapor plano"),
+    STEAMER_FLAT("shallow steamer basket", "acessório para vapor plano", "cestello vapore piano"),
     /** Messbecher: in the lid opening; take it out only at speed 1 to 3 (p. 13). */
-    CUP("measuring beaker", "copo de medição");
+    CUP("measuring beaker", "copo de medição", "misurino");
 
-    fun label(lang: String?) = if (lang == "en") en else pt
+    fun label(lang: String?) = when (lang) { "en" -> en; "it" -> italian; else -> pt }
 
     companion object {
         /** The fastest the mixer attachment may turn. */
@@ -52,19 +52,19 @@ object Accessories {
 
     // folded text (lower case, no accents); longer names first, an overlapping shorter match is ignored
     private val names = listOf(
-        "acessorio para vapor completo|acessorios para vapor" to listOf(Accessory.STEAMER, Accessory.STEAMER_FLAT),
-        "acessorio (?:para|de) vapor plano|vapor plano|shallow steamer(?: basket| insert| tray)?|flat steam(?:er|ing)(?: basket| insert| tray)?|dampfgaraufsatz flach|tabuleiro de vapor" to listOf(Accessory.STEAMER_FLAT),
-        "acessorio (?:para|de) vapor(?: fundo)?|vapor fundo|recipiente (?:de|para) vapor|deep steamer(?: basket)?|steamer (?:attachment|basket)|steaming (?:attachment|tray|basket)|varoma|dampfgaraufsatz(?: tief)?" to listOf(Accessory.STEAMER),
-        "acessorio batedor|batedor borboleta|borboleta|mixer attachment|mixing attachment|stirring attachment|whisk attachment|butterfly(?: whisk)?|ruhraufsatz" to listOf(Accessory.MIXER),
-        "acessorio de cozer|acessorio para cozer|cesto(?: de cozedura| para cozer| de cozer)?|cooking (?:pot|attachment|basket|insert)|simmering basket|kocheinsatz|garkorb" to listOf(Accessory.BASKET),
-        "copo (?:de medicao|medidor|doseador)|measuring (?:beaker|cup)|messbecher" to listOf(Accessory.CUP),
+        "cestelli (?:per il )?vapore|acessorio para vapor completo|acessorios para vapor" to listOf(Accessory.STEAMER, Accessory.STEAMER_FLAT),
+        "acessorio (?:para|de) vapor plano|vapor plano|shallow steamer(?: basket| insert| tray)?|flat steam(?:er|ing)(?: basket| insert| tray)?|dampfgaraufsatz flach|tabuleiro de vapor|cestello (?:per il )?(?:vapore piano|piano)|vassoio (?:del |per il )?vapore" to listOf(Accessory.STEAMER_FLAT),
+        "acessorio (?:para|de) vapor(?: fundo)?|vapor fundo|recipiente (?:de|para) vapor|deep steamer(?: basket)?|steamer (?:attachment|basket)|steaming (?:attachment|tray|basket)|varoma|cestello (?:per il )?vapore(?: profondo)?|dampfgaraufsatz(?: tief)?" to listOf(Accessory.STEAMER),
+        "acessorio batedor|batedor borboleta|borboleta|mixer attachment|mixing attachment|stirring attachment|whisk attachment|butterfly(?: whisk)?|ruhraufsatz|farfalla" to listOf(Accessory.MIXER),
+        "acessorio de cozer|acessorio para cozer|cesto(?: de cozedura| para cozer| de cozer)?|cooking (?:pot|attachment|basket|insert)|simmering basket|kocheinsatz|garkorb|cestello(?: di cottura)?" to listOf(Accessory.BASKET),
+        "copo (?:de medicao|medidor|doseador)|measuring (?:beaker|cup)|messbecher|misurino" to listOf(Accessory.CUP),
     ).map { (re, a) -> Name(Regex("\\b(?:$re)\\b"), a) }
 
-    private val removeVerb = Regex("\\b(retire|retirar|retira|remova|remover|tire|tirar|levante|desencaixe|remove|take (?:it )?(?:out|off)|lift|detach|pull out)\\b")
-    private val putVerb = Regex("\\b(coloque|colocar|coloca|insira|inserir|encaixe|encaixar|ponha|por|introduza|monte|volte a colocar|put|place|insert|attach|fit|set|replace|return)\\b")
+    private val removeVerb = Regex("\\b(retire|retirar|retira|remova|remover|tire|tirar|levante|desencaixe|remove|take (?:it )?(?:out|off)|lift|detach|pull out|togli|togliere|rimuovi|rimuovere|estrai|estrarre|solleva|sollevare|sgancia|stacca)\\b")
+    private val putVerb = Regex("\\b(coloque|colocar|coloca|insira|inserir|encaixe|encaixar|ponha|por|introduza|monte|volte a colocar|put|place|insert|attach|fit|set|replace|return|metti|mettere|inserisci|inserire|aggancia|agganciare|posiziona|monta|rimetti|appoggia)\\b")
     // the cooking attachment as a splash guard on the lid, the beaker used to measure: not in the bowl
-    private val onLid = Regex("^[^.;]{0,25}\\b(na tampa|sobre a tampa|em cima da tampa|on (?:top of )?the (?:lid|mixing bowl lid|blender jug lid)|onto the lid)\\b")
-    private val boundary = Regex("[.;:!?\\n]|,\\s|\\s(?:e|and|then|depois|seguidamente)\\s")
+    private val onLid = Regex("^[^.;]{0,25}\\b(na tampa|sobre a tampa|em cima da tampa|on (?:top of )?the (?:lid|mixing bowl lid|blender jug lid)|onto the lid|sul coperchio|sopra il coperchio)\\b")
+    private val boundary = Regex("[.;:!?\\n]|,\\s|\\s(?:e|and|then|depois|seguidamente|poi)\\s")
 
     private val marks = Regex("\\p{M}+")
     fun fold(s: String): String = marks.replace(java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD), "")

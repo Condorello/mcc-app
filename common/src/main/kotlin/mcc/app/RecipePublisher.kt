@@ -122,7 +122,7 @@ class RecipePublisher(private val address: String, private val token: String) {
 
         /** The repository copy: id <key>-<language>, without this device's "My recipes" tag. */
         fun forRepo(r: Recipe, key: String): Recipe {
-            val mine = setOf(mcc.app.i18n.En.tagMine, mcc.app.i18n.Pt.tagMine)
+            val mine = setOf(mcc.app.i18n.En.tagMine, mcc.app.i18n.Pt.tagMine, mcc.app.i18n.It.tagMine)
             return r.copy(id = "$key-${r.language}", tags = r.tags.filter { it !in mine })
         }
     }

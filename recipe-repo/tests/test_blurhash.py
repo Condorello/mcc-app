@@ -87,7 +87,7 @@ class Index(unittest.TestCase):
             (repo / "recipes").mkdir()
             (repo / "images").mkdir()
             Image.new("RGB", (120, 90), (30, 140, 90)).save(repo / "images" / "soup.jpg")
-            for lang in ("pt", "en"):
+            for lang in ("it", "en"):
                 (repo / "recipes" / f"soup-{lang}.json").write_text(json.dumps({
                     "format": "mcc-recipe/1", "id": f"soup-{lang}", "title": "Soup", "language": lang,
                     "image": "images/soup.jpg", "steps": [{"type": "instruction", "text": "Cook."}]}))

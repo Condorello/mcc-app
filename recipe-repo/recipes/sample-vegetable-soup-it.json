@@ -1,0 +1,145 @@
+{
+ "format": "mcc-recipe/1",
+ "id": "sample-vegetable-soup-it",
+ "title": "Zuppa di verdure semplice",
+ "language": "it",
+ "servings": "4 porzioni",
+ "activeMinutes": 15,
+ "totalMinutes": 45,
+ "difficulty": "easy",
+ "tags": [
+  "Zuppe",
+  "Vegetariano e vegano",
+  "Esempio"
+ ],
+ "image": null,
+ "source": {
+  "kind": "original",
+  "ref": null,
+  "url": null
+ },
+ "ingredients": [
+  {
+   "group": null,
+   "items": [
+    {
+     "text": "1 cipolla (100 g)"
+    },
+    {
+     "text": "2 spicchi d'aglio"
+    },
+    {
+     "text": "30 ml di olio d'oliva"
+    },
+    {
+     "text": "2 carote (200 g)"
+    },
+    {
+     "text": "1 patata (200 g)"
+    },
+    {
+     "text": "1 zucchina (200 g)"
+    },
+    {
+     "text": "700 g di acqua"
+    },
+    {
+     "text": "1 cucchiaino di sale"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "type": "instruction",
+   "text": "Sbuccia la cipolla, l'aglio, le carote e la patata. Taglia a pezzi grossi le carote, la patata e la zucchina."
+  },
+  {
+   "type": "weigh",
+   "text": "Metti la cipolla e l'aglio nel boccale.",
+   "grams": 120
+  },
+  {
+   "type": "machine",
+   "text": "Trita la cipolla e l'aglio.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 5,
+     "speed": 5,
+     "tempC": 0,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "instruction",
+   "text": "Raschia le pareti del boccale con la spatola. Aggiungi l'olio, le carote, la patata e la zucchina."
+  },
+  {
+   "type": "machine",
+   "text": "Fai appassire le verdure.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 300,
+     "speed": 1,
+     "tempC": 100,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "weigh",
+   "text": "Aggiungi l'acqua.",
+   "grams": 700
+  },
+  {
+   "type": "machine",
+   "text": "Cuoci la zuppa.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 1200,
+     "speed": 1,
+     "tempC": 100,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "instruction",
+   "text": "Inserisci il misurino nel coperchio."
+  },
+  {
+   "type": "machine",
+   "text": "Frulla aumentando gradualmente la velocità fino a ottenere una crema liscia.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 10,
+     "speed": 4,
+     "tempC": 0,
+     "reverse": false
+    },
+    {
+     "seconds": 10,
+     "speed": 6,
+     "tempC": 0,
+     "reverse": false
+    },
+    {
+     "seconds": 30,
+     "speed": 8,
+     "tempC": 0,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "instruction",
+   "text": "Regola di sale e servi caldo."
+  }
+ ],
+ "notes": []
+}

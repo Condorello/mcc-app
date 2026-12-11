@@ -5,8 +5,8 @@ import android.content.Context
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("mcc", Context.MODE_PRIVATE)
 
-    /** First-run language: Portuguese on a Portuguese tablet, English everywhere else. */
-    private val systemLang = if (java.util.Locale.getDefault().language == "pt") "pt" else "en"
+    /** First-run language: Italian on an Italian tablet, English everywhere else. */
+    private val systemLang = if (java.util.Locale.getDefault().language == "it") "it" else "en"
 
     /** Base URL of the recipe repository (folder containing index.json), e.g. http://nas.local:8088/ */
     var repoUrl: String
@@ -71,9 +71,9 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("soupOnion", true)
         set(v) = sp.edit().putBoolean("soupOnion", v).apply()
 
-    /** UI language: "pt" (European Portuguese) or "en". */
+    /** UI language: "it" or "en" ("pt" still works as a backup). */
     var uiLanguage: String
-        get() = sp.getString("uiLanguage", systemLang) ?: systemLang
+        get() = sp.getString("uiLanguage", systemLang)?.takeIf { it == "it" || it == "en" || it == "pt" } ?: systemLang
         set(v) = sp.edit().putString("uiLanguage", v).apply()
 
     /** Home Assistant area for the device (e.g. "Kitchen"); also prefixes the entity ids. Empty = none. */

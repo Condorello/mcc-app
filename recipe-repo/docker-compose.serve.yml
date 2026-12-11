@@ -1,0 +1,17 @@
+# Serves THIS folder (recipes/, images/) and rebuilds index.json by itself every minute, so new recipes appear
+# without rebuilding anything. Builds the image from this folder (the Italian fork's tools: it + en recipes).
+#   docker compose -f docker-compose.serve.yml up -d --build
+# On the machine: Settings -> Recipe server = http://<server-ip>:8088/
+# docker-compose.yml (the older file here) bakes the recipes into the image instead: rebuild after every change.
+services:
+  mcc-recipes:
+    build:
+      context: .
+      dockerfile: docker/serve.Dockerfile
+    image: mcc-recipe-server:local
+    container_name: mcc-recipes
+    ports:
+      - "8088:80"
+    volumes:
+      - ./:/recipes:ro
+    restart: unless-stopped

@@ -1,0 +1,101 @@
+{
+ "format": "mcc-recipe/1",
+ "id": "sample-hummus-it",
+ "title": "Hummus",
+ "language": "it",
+ "servings": "6 porzioni",
+ "activeMinutes": 10,
+ "totalMinutes": 10,
+ "difficulty": "easy",
+ "tags": [
+  "Salse e creme spalmabili",
+  "Vegetariano e vegano",
+  "Esempio"
+ ],
+ "image": null,
+ "source": {
+  "kind": "original",
+  "ref": null,
+  "url": null
+ },
+ "ingredients": [
+  {
+   "group": null,
+   "items": [
+    {
+     "text": "400 g di ceci cotti e scolati"
+    },
+    {
+     "text": "60 g di tahina"
+    },
+    {
+     "text": "40 ml di succo di limone"
+    },
+    {
+     "text": "1 spicchio d'aglio"
+    },
+    {
+     "text": "30 ml di olio d'oliva"
+    },
+    {
+     "text": "50 ml di acqua fredda"
+    },
+    {
+     "text": "½ cucchiaino di sale"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "type": "weigh",
+   "text": "Metti i ceci nel boccale.",
+   "grams": 400
+  },
+  {
+   "type": "instruction",
+   "text": "Aggiungi la tahina, il succo di limone, l'aglio, l'olio, l'acqua e il sale."
+  },
+  {
+   "type": "machine",
+   "text": "Frulla.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 30,
+     "speed": 5,
+     "tempC": 0,
+     "reverse": false
+    },
+    {
+     "seconds": 30,
+     "speed": 7,
+     "tempC": 0,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "instruction",
+   "text": "Raschia le pareti del boccale con la spatola."
+  },
+  {
+   "type": "machine",
+   "text": "Frulla ancora fino a ottenere una crema liscia.",
+   "mode": "run",
+   "segments": [
+    {
+     "seconds": 20,
+     "speed": 7,
+     "tempC": 0,
+     "reverse": false
+    }
+   ]
+  },
+  {
+   "type": "instruction",
+   "text": "Servi con un filo d'olio e un po' di paprica."
+  }
+ ],
+ "notes": []
+}

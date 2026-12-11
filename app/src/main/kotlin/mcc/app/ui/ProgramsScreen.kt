@@ -91,7 +91,7 @@ class ProgramsScreen(app: AppUi) : Screen(app) {
     private fun shortTitle(r: Recipe): String {
         if (", " !in r.title) return r.title
         val (head, tail) = r.title.split(", ", limit = 2)
-        return if (r.language == "pt") head.substringBefore(" ") + " " + tail
+        return if (r.language != "en") head.substringBefore(" ") + " " + tail
         else tail.replaceFirstChar { it.uppercase() } + " " + head.substringAfterLast(" ")
     }
 

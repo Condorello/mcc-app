@@ -46,11 +46,11 @@ def _base(lang: str) -> str:
 
 
 def choose_track(info: dict):
-    """Returns (subtitle key, automatic?) or None. Order: subtitles by people in the video's language, then pt,
-    then en; then automatic captions of what is actually said (YouTube marks them "<lang>-orig"); never a machine
+    """Returns (subtitle key, automatic?) or None. Order: subtitles by people in the video's language, then it,
+    then en, then pt; then automatic captions of what is actually said (YouTube marks them "<lang>-orig"); never a machine
     translation while the original is there."""
     orig = _base(info.get("language") or "")
-    wanted = [lang for lang in dict.fromkeys((orig, "pt", "en")) if lang]
+    wanted = [lang for lang in dict.fromkeys((orig, "it", "en", "pt")) if lang]
     manual = {k: v for k, v in (info.get("subtitles") or {}).items() if v and k != "live_chat"}
     auto = {k: v for k, v in (info.get("automatic_captions") or {}).items() if v}
 
@@ -68,7 +68,7 @@ def choose_track(info: dict):
             if _base(k) == lang:
                 return k, True
     if origs:
-        return origs[0], True  # what is said, even when it's neither pt nor en
+        return origs[0], True  # what is said, even when it's neither it nor en
     for lang in wanted:  # sites without the -orig marker: their automatic track is the original
         if lang in auto:
             return lang, True

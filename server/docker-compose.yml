@@ -1,6 +1,6 @@
 # Example: copy .env.example to .env and fill it in, put the deploy key and known_hosts in ./ssh, then
-#   docker compose up -d            uses the published image ghcr.io/brunoaclopes/mcc-server (docker compose pull updates it)
-#   docker compose up -d --build    builds it from this folder instead
+#   docker compose up -d --build    builds the image from this folder (the Italian fork). Do not pull the original
+#                                   author's image ghcr.io/brunoaclopes/mcc-server: it expects Portuguese + English.
 services:
   mcc-server:
     build:
@@ -8,7 +8,7 @@ services:
       args:
         APP_UID: "${MCC_UID:-1000}"
         APP_GID: "${MCC_GID:-1000}"
-    image: ghcr.io/brunoaclopes/mcc-server:latest
+    image: mcc-server:local
     restart: unless-stopped
     user: "${MCC_UID:-1000}:${MCC_GID:-1000}"
     env_file: .env

@@ -12,7 +12,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /** A recipe id without its language ending: both languages of a recipe share it (history, favourites, AI improvements). */
-fun recipeKey(id: String) = id.replace(Regex("-(pt|en)$"), "")
+fun recipeKey(id: String) = id.replace(Regex("-(pt|it|en)$"), "")
 
 /**
  * Recipes come from the HTTP repository at [repoUrl] (static files: index.json + recipes/<id>.json).
@@ -167,7 +167,7 @@ class RecipeStore(
 
     /** Saves an imported recipe (tagged "My recipes" in its language) and returns it; it shows up in the list after [loadIndex]. */
     fun saveMine(r: Recipe): Recipe {
-        val tag = (if (r.language == "en") mcc.app.i18n.En else mcc.app.i18n.Pt).tagMine
+        val tag = (when (r.language) { "en" -> mcc.app.i18n.En; "pt" -> mcc.app.i18n.Pt; else -> mcc.app.i18n.It }).tagMine
         val out = r.copy(tags = (listOf(tag) + r.tags.filter { it != tag }).take(4))
         mineDir.mkdirs()
         File(mineDir, out.id + ".json").writeText(Recipe.json.encodeToString(Recipe.serializer(), out))
@@ -179,8 +179,8 @@ class RecipeStore(
     fun deleteMine(e: RecipeIndex.Entry) {
         if (!isMine(e)) return
         File(localDir, e.file).delete()
-        val base = e.id.replace(Regex("-(pt|en)$"), "")
-        if (base != e.id) listOf("pt", "en").forEach { File(mineDir, "$base-$it.json").delete() }
+        val base = e.id.replace(Regex("-(pt|it|en)$"), "")
+        if (base != e.id) listOf("pt", "it", "en").forEach { File(mineDir, "$base-$it.json").delete() }
     }
 
     /**

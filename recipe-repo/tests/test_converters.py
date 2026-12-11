@@ -110,7 +110,7 @@ class Repository(unittest.TestCase):
 
 class Languages(unittest.TestCase):
     def test_missing_translation_reported(self):
-        entries = [{"key": "a", "language": "pt"}, {"key": "a", "language": "en"}, {"key": "b", "language": "pt"}]
+        entries = [{"key": "a", "language": "it"}, {"key": "a", "language": "en"}, {"key": "b", "language": "it"}]
         self.assertEqual(["b: no en version"], build_index.missing_translations(entries))
 
 

@@ -2,6 +2,10 @@
 
 Everything here is optional. The machine works without a server. Add the parts you want:
 
+> **Italian fork:** the ready-made images of the original author still expect Portuguese + English recipes. Build
+> the images from this fork instead (`docker compose up -d --build`, as in the folders below) or let this fork's
+> GitHub Actions publish them to `ghcr.io/<your-user>/…`. Every `ghcr.io/brunoaclopes/…` name below stands for that.
+
 | Part | What it gives you | Needs |
 |---|---|---|
 | **Recipe server** | guided recipes on the machine and the phone | Docker (image `ghcr.io/brunoaclopes/mcc-recipe-server`), or any static web server |
@@ -41,8 +45,8 @@ git push -u origin main
 ```
 
 The format is in [recipe-repo/FORMAT.md](../recipe-repo/FORMAT.md); how to add recipes by hand or with the
-converters is in [recipe-repo/README.md](../recipe-repo/README.md). Every recipe needs a Portuguese and an English
-file (`<key>-pt.json`, `<key>-en.json`), and the build fails if one is missing.
+converters is in [recipe-repo/README.md](../recipe-repo/README.md). Every recipe needs an Italian and an English
+file (`<key>-it.json`, `<key>-en.json`), and the build fails if one is missing.
 
 When the template gets new tools, copy `tools/`, `converters/`, `tests/`, `docker/` and `Dockerfile` from
 `mcc-app/recipe-repo/` into your repository. Your `recipes/` and `images/` stay as they are.
@@ -178,7 +182,7 @@ sure the add-on's port is exposed (add-on → Configuration → Network). Withou
 `rhasspy/wyoming-whisper` container instead:
 
 ```sh
-docker run -d --name whisper -p 10300:10300 -v whisper-data:/data rhasspy/wyoming-whisper --model small --language pt
+docker run -d --name whisper -p 10300:10300 -v whisper-data:/data rhasspy/wyoming-whisper --model small --language it
 ```
 
 The service sends the audio in 60 s pieces, one after the other. If a long video doesn't finish within 10 minutes,

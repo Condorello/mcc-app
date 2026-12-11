@@ -26,7 +26,7 @@ class PhonePrefs(c: Context) {
     var aiKey: String get() = sp.getString("aiKey", "") ?: ""; set(v) = sp.edit().putString("aiKey", v.trim()).apply()
     var publishUrl: String get() = sp.getString("publishUrl", "") ?: ""; set(v) = sp.edit().putString("publishUrl", v.trim()).apply()
     var publishToken: String get() = sp.getString("publishToken", "") ?: ""; set(v) = sp.edit().putString("publishToken", v.trim()).apply()
-    /** "" = follow the phone, "pt" or "en". */
+    /** "" = follow the phone, "it" or "en" ("pt" still works as a backup). */
     var language: String get() = sp.getString("language", "") ?: ""; set(v) = sp.edit().putString("language", v).apply()
 
     var background: Boolean get() = sp.getBoolean("background", true); set(v) = sp.edit().putBoolean("background", v).apply()
@@ -48,5 +48,5 @@ class PhonePrefs(c: Context) {
 
     val configured get() = host.isNotBlank()
 
-    fun languageCode(): String = language.ifEmpty { if (java.util.Locale.getDefault().language == "pt") "pt" else "en" }
+    fun languageCode(): String = language.ifEmpty { if (java.util.Locale.getDefault().language == "it") "it" else "en" }
 }
