@@ -1,0 +1,578 @@
+diff --git a/.dockerignore b/.dockerignore
+new file mode 100644
+index 0000000..a7ae4e9
+--- /dev/null
++++ b/.dockerignore
+@@ -0,0 +1,8 @@
++# Builds with the repository root as context (docker/all-in-one.Dockerfile) only need these.
++*
++!recipe-repo/converters
++!recipe-repo/tools
++!recipe-repo/docker
++!server/*.py
++!docker
++**/__pycache__
+diff --git a/docker/50-mcc-upload.sh b/docker/50-mcc-upload.sh
+new file mode 100755
+index 0000000..816d72b
+--- /dev/null
++++ b/docker/50-mcc-upload.sh
+@@ -0,0 +1,22 @@
++#!/bin/sh
++# Runs before nginx starts (after 40-mcc-index.sh). Starts the upload service in the background, as the owner of the
++# recipe folder, writing straight into it (no git). nginx proxies /v1/ to it. Without MCC_TOKEN there is no upload
++# service and the container is just the recipe server.
++set -eu
++SRC="${MCC_RECIPES:-/recipes}"
++if [ -z "${MCC_TOKEN:-}${MCC_TOKEN_SHA256:-}" ]; then
++  echo "mcc: MCC_TOKEN is not set: no upload service, only the recipe server"
++  exit 0
++fi
++U="${MCC_UID:-1000}:${MCC_GID:-1000}"
++# 40-mcc-index.sh may have created images/ as root; the upload service has to write there
++if [ -d "$SRC/images" ] && [ "$(stat -c %u "$SRC/images")" = 0 ] && [ "${MCC_UID:-1000}" != 0 ]; then
++  chown "$U" "$SRC/images" 2>/dev/null || true
++fi
++if ! su-exec "$U" sh -c "test -w '$SRC/recipes' && test -w '$SRC/images'"; then
++  echo "mcc: WARNING: $SRC/recipes or $SRC/images is not writable by $U: uploads will fail." >&2
++  echo "mcc:   set MCC_UID and MCC_GID to the owner of the folder (ls -ln), or fix its permissions" >&2
++fi
++export MCC_STORE=folder MCC_REPO_DIR="$SRC" MCC_TOOLS_DIR=/opt/mcc MCC_INDEX_FILE=/usr/share/nginx/html/index.json \
++  MCC_BIND=127.0.0.1 MCC_PORT=8080 MCC_TRANSCRIPTS=0 MCC_DATA_DIR=/tmp HOME=/tmp
++( while true; do su-exec "$U" python3 -u /app/app.py || true; echo "mcc: upload service stopped, restarting" >&2; sleep 5; done ) &
+diff --git a/docker/README.md b/docker/README.md
+new file mode 100644
+index 0000000..041b95e
+--- /dev/null
++++ b/docker/README.md
+@@ -0,0 +1,42 @@
++# All-in-one image: recipe server + phone upload (no git, no video)
++
++One container, one port, one folder:
++
++| What | Address |
++|---|---|
++| Robot and phone read the recipes | `http://<host>:8088/` (`index.json`, `recipes/`, `images/`) |
++| The phone publishes an imported recipe | `http://<host>:8088` with the token (`POST /v1/recipes`) |
++
++It is [`recipe-repo/docker/serve.Dockerfile`](../recipe-repo/docker/serve.Dockerfile) (nginx, validation, `index.json`)
++plus the upload service from [`server/`](../server), started inside the same container as the owner of your
++recipe folder. The upload service writes the two files of a new recipe (`-it` and `-en`) and its photo straight into
++the folder, after checking them with the same `build_index.py`; the recipe server shows the recipe at its next check
++(at most `MCC_REINDEX_SECONDS`, 60 by default). There is no git repository, no ssh key, and no `yt-dlp`, `ffmpeg` or
++Whisper: **video import is off** (`POST /v1/transcript` answers 501, and the phone then imports from the page or
++pasted text only).
++
++## Run it
++
++1. Put your recipes in a folder on the host with `recipes/` and `images/` inside (the fork's `recipe-repo/recipes`
++   and `recipe-repo/images` are a start).
++2. Copy [`docker-compose.yml`](docker-compose.yml), replace `YOUR-USER` and the folder path, set `MCC_TOKEN`
++   (`openssl rand -base64 32`) and `MCC_UID` / `MCC_GID` to the owner of the folder (`ls -ln` on the host). The
++   folder is mounted read-write.
++3. `docker compose up -d --build`. In OpenMediaVault's compose plugin the build context can stay the GitHub address
++   of your fork, as for the recipe server.
++4. In the phone app, set the upload address to `http://<host>:8088` and the token to the same value as `MCC_TOKEN`.
++   The robot's recipe address is the same `http://<host>:8088/`.
++
++Without `MCC_TOKEN` the container is only the recipe server (like `serve.Dockerfile`, but with a writable folder).
++
++## Good to know
++
++- **Permissions:** the log says `WARNING … not writable` when `MCC_UID:MCC_GID` cannot write to `recipes/` or
++  `images/`; uploads then fail with 502. Set both to the folder's owner, or fix the permissions on the host.
++- **Safety:** keep it on the home network. The token protects uploads, but the recipe side is open to anyone who can
++  reach the port. To use the phone away from home, use a VPN (WireGuard, Tailscale), not a port forward.
++- **Updates:** rebuild the image (`docker compose build --pull && docker compose up -d`) after changing the fork.
++- **Several uploads at once** are handled one at a time; a retried upload (same `Idempotency-Key`) is not added twice.
++- Settings of the upload service: `MCC_STORE=folder`, `MCC_TOOLS_DIR`, `MCC_INDEX_FILE`, `MCC_BIND`,
++  `MCC_TRANSCRIPTS` ([`server/settings.py`](../server/settings.py)); the image sets them in
++  [`50-mcc-upload.sh`](50-mcc-upload.sh).
+diff --git a/docker/all-in-one.Dockerfile b/docker/all-in-one.Dockerfile
+new file mode 100644
+index 0000000..9f6f2b7
+--- /dev/null
++++ b/docker/all-in-one.Dockerfile
+@@ -0,0 +1,24 @@
++# One image for both parts: the recipe server (nginx + index.json, as recipe-repo/docker/serve.Dockerfile) and the
++# upload service the phone publishes to (server/, without git, ssh or video import). One folder, one port.
++#
++#   robot / phone recipes:   http://<host>:8088/            (GET index.json, recipes/, images/)
++#   phone upload address:    http://<host>:8088             (POST /v1/recipes, with the token)
++#
++# Build from the repository root:   docker build -f docker/all-in-one.Dockerfile -t mcc-all-in-one .
++# Run it with docker/docker-compose.yml. Settings: docker/README.md.
++FROM nginx:1.29-alpine
++# py3-pillow: blurred photo placeholders in index.json, and the recipe photos; su-exec: run the upload service as the
++# folder's owner, so the files it writes belong to you and not to root
++RUN apk add --no-cache python3 py3-pillow su-exec
++COPY recipe-repo/converters/ /opt/mcc/converters/
++COPY recipe-repo/tools/ /opt/mcc/tools/
++COPY recipe-repo/docker/40-mcc-index.sh /docker-entrypoint.d/40-mcc-index.sh
++COPY docker/50-mcc-upload.sh /docker-entrypoint.d/50-mcc-upload.sh
++COPY docker/all-in-one.nginx.conf /etc/nginx/conf.d/default.conf
++COPY server/app.py server/common.py server/settings.py server/transcript.py server/upload.py server/wyoming.py /app/
++RUN chmod +x /docker-entrypoint.d/40-mcc-index.sh /docker-entrypoint.d/50-mcc-upload.sh \
++ && rm -f /usr/share/nginx/html/*.html
++# MCC_UID / MCC_GID: the owner of your recipe folder (ls -ln). MCC_TOKEN: the upload token (empty = recipe server only).
++ENV MCC_RECIPES=/recipes MCC_REINDEX_SECONDS=60 MCC_UID=1000 MCC_GID=1000
++EXPOSE 80
++HEALTHCHECK --interval=60s --timeout=5s CMD wget -q -O /dev/null http://127.0.0.1/index.json || exit 1
+diff --git a/docker/all-in-one.nginx.conf b/docker/all-in-one.nginx.conf
+new file mode 100644
+index 0000000..a7bd5cf
+--- /dev/null
++++ b/docker/all-in-one.nginx.conf
+@@ -0,0 +1,23 @@
++server {
++    listen 80;
++    root /usr/share/nginx/html;
++    autoindex off;
++    gzip on;
++    gzip_types application/json;
++    charset utf-8;
++
++    # the app re-checks the index on every refresh; recipes and photos change rarely
++    location = /index.json { add_header Cache-Control "no-cache"; }
++    location /recipes/ { add_header Cache-Control "max-age=3600"; }
++    location /images/  { add_header Cache-Control "max-age=86400"; }
++    location = / { return 200 "mcc recipe server\n"; default_type text/plain; }
++
++    # the upload service (50-mcc-upload.sh) listens on 127.0.0.1:8080 inside the container
++    location /v1/ {
++        proxy_pass http://127.0.0.1:8080;
++        proxy_http_version 1.1;
++        proxy_read_timeout 120s;
++        client_max_body_size 1m;
++    }
++    location = /health { proxy_pass http://127.0.0.1:8080; }
++}
+diff --git a/docker/docker-compose.yml b/docker/docker-compose.yml
+new file mode 100644
+index 0000000..26a1f31
+--- /dev/null
++++ b/docker/docker-compose.yml
+@@ -0,0 +1,24 @@
++# Recipe server + phone upload service in ONE container (no git, no video import).
++#
++#   1. put your recipes in the folder below: recipes/ and images/ (copy the ones from the fork's recipe-repo/)
++#   2. make a token:  openssl rand -base64 32   and put it in MCC_TOKEN
++#   3. docker compose up -d --build
++#
++# The robot's recipe address and the phone's upload address are the same: http://<host>:8088
++# Replace YOUR-USER: the build gets the code from your fork on GitHub (OpenMediaVault's compose plugin has no local copy).
++services:
++  mcc:
++    build:
++      context: https://github.com/YOUR-USER/mcc-app.git#master
++      dockerfile: docker/all-in-one.Dockerfile
++    image: mcc-all-in-one:local
++    restart: unless-stopped
++    ports:
++      - "8088:80"
++    environment:
++      MCC_TOKEN: "change-me"          # the apps send it as "Authorization: Bearer <token>"; empty = recipe server only
++      MCC_UID: "1000"                 # owner of the recipe folder: ls -ln on the host
++      MCC_GID: "1000"
++      MCC_REINDEX_SECONDS: "60"
++    volumes:
++      - /path/to/MonsieurCuisine_ricette:/recipes     # read-write: the phone's uploads are written here
+diff --git a/docs/SERVER-SETUP.md b/docs/SERVER-SETUP.md
+index 3a89df1..07bfb67 100644
+--- a/docs/SERVER-SETUP.md
++++ b/docs/SERVER-SETUP.md
+@@ -6,6 +6,9 @@ Everything here is optional. The machine works without a server. Add the parts y
+ > the images from this fork instead (`docker compose up -d --build`, as in the folders below) or let this fork's
+ > GitHub Actions publish them to `ghcr.io/<your-user>/…`. Every `ghcr.io/brunoaclopes/…` name below stands for that.
+ 
++> **All-in-one image:** if you only want the recipe server and the phone upload (no git, no video import), the
++> single image in [`docker/`](../docker) does both on one port: [docker/README.md](../docker/README.md).
++
+ | Part | What it gives you | Needs |
+ |---|---|---|
+ | **Recipe server** | guided recipes on the machine and the phone | Docker (image `ghcr.io/brunoaclopes/mcc-recipe-server`), or any static web server |
+diff --git a/server/app.py b/server/app.py
+index 5ff616b..878c77e 100644
+--- a/server/app.py
++++ b/server/app.py
+@@ -3,7 +3,7 @@
+ 
+   GET  /  and  /health   no auth, for Docker and uptime monitors
+   POST /v1/recipes       add a recipe (it + en) to the recipe repository   (docs/RECIPE-UPLOAD.md)
+-  POST /v1/transcript    what is said in a cooking video                   (server/README.md)
++  POST /v1/transcript    what is said in a cooking video                   (server/README.md; MCC_TRANSCRIPTS=0 turns it off)
+ 
+ Both POSTs need "Authorization: Bearer <MCC_TOKEN>". Settings: README.md and .env.example.
+ """
+@@ -59,7 +59,8 @@ class Handler(BaseHTTPRequestHandler):
+     def do_GET(self):
+         if self.route() in ("", "/health"):
+             return self.reply(200, {"ok": True, "version": VERSION,
+-                                    "transcripts": {"whisper": bool(self.settings.whisper_host)}})
++                                    "transcripts": {"enabled": self.settings.transcripts,
++                                                    "whisper": bool(self.settings.whisper_host)}})
+         self.reply(404, {"error": "not found"})
+ 
+     def do_POST(self):
+@@ -86,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
+             body = json.loads(self.rfile.read(length) or b"null")
+         except ValueError:
+             return self.reply(422, {"error": "the body is not valid JSON"})
++        if route == "/v1/transcript" and not self.settings.transcripts:
++            return self.reply(501, {"error": "video transcripts are turned off on this server"})
+         if route == "/v1/recipes":
+             note = body.get("key", "-") if isinstance(body, dict) else "-"
+             # optional: the same key on a retry returns the first upload's answer instead of adding a copy
+@@ -109,8 +112,9 @@ class Handler(BaseHTTPRequestHandler):
+ 
+ 
+ def main():
+-    os.umask(0o077)
+     s = Settings.from_env()
++    # folder mode: a web server (another user) reads the files written here, so they must be world-readable
++    os.umask(0o022 if s.store == "folder" else 0o077)
+     Handler.settings = s
+     Handler.uploader = Uploader(s)
+     Handler.transcriber = Transcriber(s)
+@@ -118,10 +122,11 @@ def main():
+         Handler.uploader.sync()
+     except Exception as e:  # noqa: BLE001 - the remote may be briefly unreachable; every upload syncs again
+         log(f"initial sync of the recipe repository failed: {e}")
+-    log(f"mcc-server {VERSION} on :{s.port}; repository {s.repo_dir} ({s.git_branch}); "
+-        f"deploy command {'set' if s.deploy_cmd else 'none'}; "
+-        f"speech-to-text {'on' if s.whisper_host else 'off'}")
+-    ThreadingHTTPServer(("", s.port), Handler).serve_forever()
++    where = f"folder {s.repo_dir}" if s.store == "folder" else f"repository {s.repo_dir} ({s.git_branch}); " \
++        f"deploy command {'set' if s.deploy_cmd else 'none'}"
++    log(f"mcc-server {VERSION} on {s.bind or '*'}:{s.port}; {where}; "
++        f"transcripts {('on, speech-to-text ' + ('on' if s.whisper_host else 'off')) if s.transcripts else 'off'}")
++    ThreadingHTTPServer((s.bind, s.port), Handler).serve_forever()
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/server/settings.py b/server/settings.py
+index 4438c36..b7a071e 100644
+--- a/server/settings.py
++++ b/server/settings.py
+@@ -38,6 +38,13 @@ class Settings:
+     transcript_timeout: int  # seconds for one transcript request; longer audio finishes in the background
+     max_audio_minutes: int
+     cache_hours: int
++    # "git" (default): the recipes are a clone that is committed and pushed. "folder": the recipes are a plain folder
++    # (MCC_REPO_DIR holds recipes/ and images/) that a web server serves; no git, no ssh key. See docker/README.md.
++    store: str = "git"
++    tools_dir: Path | None = None   # holds tools/build_index.py and converters/ (default: the repository itself)
++    index_file: Path | None = None  # the served index.json, read for the tag names (default: <repo>/index.json)
++    bind: str = ""                  # address to listen on; empty = all (the all-in-one image listens on 127.0.0.1)
++    transcripts: bool = True        # MCC_TRANSCRIPTS=0: video transcripts are off, /v1/transcript answers 501
+ 
+     @classmethod
+     def from_env(cls, env=os.environ) -> "Settings":
+@@ -48,9 +55,13 @@ class Settings:
+         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+             raise SystemExit("set MCC_TOKEN (the apps' upload token) or MCC_TOKEN_SHA256 (its SHA-256 hex digest)")
+         data = Path(env.get("MCC_DATA_DIR") or "/data")
++        store = (env.get("MCC_STORE") or "git").strip().lower()
++        if store not in ("git", "folder"):
++            raise SystemExit(f"MCC_STORE must be git or folder, not {store!r}")
++        repo_dir = Path(env.get("MCC_REPO_DIR") or data / "repo")
+         return cls(
+             token_sha256=digest,
+-            repo_dir=Path(env.get("MCC_REPO_DIR") or data / "repo"),
++            repo_dir=repo_dir,
+             repo_url=(env.get("MCC_REPO_URL") or "").strip(),
+             git_branch=(env.get("MCC_GIT_BRANCH") or "main").strip(),
+             git_name=(env.get("MCC_GIT_NAME") or "mcc-upload").strip(),
+@@ -68,4 +79,9 @@ class Settings:
+             transcript_timeout=_int(env, "MCC_TRANSCRIPT_TIMEOUT", 600),
+             max_audio_minutes=_int(env, "MCC_MAX_AUDIO_MINUTES", 30),
+             cache_hours=_int(env, "MCC_CACHE_HOURS", 24),
++            store=store,
++            tools_dir=Path(env.get("MCC_TOOLS_DIR") or repo_dir),
++            index_file=Path(env.get("MCC_INDEX_FILE") or repo_dir / "index.json"),
++            bind=(env.get("MCC_BIND") or "").strip(),
++            transcripts=(env.get("MCC_TRANSCRIPTS") or "1").strip() != "0",
+         )
+diff --git a/server/tests/test_http.py b/server/tests/test_http.py
+index 10c6f01..83af31e 100644
+--- a/server/tests/test_http.py
++++ b/server/tests/test_http.py
+@@ -35,6 +35,16 @@ class Http(unittest.TestCase):
+         self.assertEqual(400, self.post("-1")[0])
+         self.assertEqual(400, self.post("abc")[0])
+ 
++    def test_transcripts_off_answers_501(self):
++        app.Handler.settings = Settings.from_env({"MCC_TOKEN": "t0k", "MCC_DATA_DIR": tempfile.mkdtemp(),
++                                                  "MCC_TRANSCRIPTS": "0"})
++        c = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
++        c.request("POST", "/v1/transcript", body=b'{"url": "https://youtu.be/abcdefghijk"}',
++                  headers={"Authorization": "Bearer t0k"})
++        r = c.getresponse()
++        self.assertEqual(501, r.status)
++        c.close()
++
+     def test_bad_idempotency_key(self):
+         c = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+         c.request("POST", "/v1/recipes", body=b'{"key": "web-x"}',
+diff --git a/server/tests/test_upload.py b/server/tests/test_upload.py
+index f122f4e..2f8b26e 100644
+--- a/server/tests/test_upload.py
++++ b/server/tests/test_upload.py
+@@ -104,6 +104,17 @@ BUILD_INDEX = textwrap.dedent('''
+ ''')
+ 
+ 
++BUILD_INDEX_ARG = textwrap.dedent('''
++    import json, sys
++    from pathlib import Path
++    repo = Path(sys.argv[1])
++    bad = [p.name for p in sorted((repo / "recipes").glob("*.json")) if "REJECT" in json.loads(p.read_text())["title"]]
++    for name in bad:
++        print(f"INVALID {name}: rejected by the test", file=sys.stderr)
++    sys.exit(1 if bad else 0)
++''')
++
++
+ def sh(*args, cwd=None):
+     return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout
+ 
+@@ -177,5 +188,82 @@ class RepositoryFlow(unittest.TestCase):
+         self.assertEqual("", sh("git", "status", "--porcelain", cwd=self.s.repo_dir))  # clone left clean
+ 
+ 
++REPO_TEMPLATE = Path(__file__).resolve().parents[2] / "recipe-repo"
++
++
++class FolderFlow(unittest.TestCase):
++    """MCC_STORE=folder (the all-in-one Docker image): a plain folder, checked with the recipe tools' build_index.py."""
++
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        t = Path(self.tmp.name)
++        self.folder = t / "recipes-folder"
++        self.folder.mkdir()
++        for name in ("recipes", "images"):
++            subprocess.run(["cp", "-r", str(REPO_TEMPLATE / name), str(self.folder / name)], check=True)
++        self.s = Settings.from_env({"MCC_TOKEN": "x", "MCC_DATA_DIR": str(t / "data"), "MCC_STORE": "folder",
++                                    "MCC_REPO_DIR": str(self.folder), "MCC_TOOLS_DIR": str(REPO_TEMPLATE)})
++        self.up = upload.Uploader(self.s)
++
++    def tearDown(self):
++        self.tmp.cleanup()
++
++    def real_body(self, key="web-test-hummus"):
++        recipes = []
++        for lang in ("it", "en"):
++            r = json.loads((self.folder / "recipes" / f"sample-hummus-{lang}.json").read_text(encoding="utf-8"))
++            r["id"] = f"{key}-{lang}"
++            r["tags"] = ["salsa"] if lang == "it" else ["dips"]
++            r.pop("image", None)
++            recipes.append(r)
++        return {"key": key, "recipes": recipes}
++
++    def names(self):
++        return sorted(p.name for p in (self.folder / "recipes").iterdir())
++
++    def test_add_writes_both_files_readable_and_no_leftovers(self):
++        self.assertEqual({"key": "web-test-hummus", "ids": ["web-test-hummus-it", "web-test-hummus-en"]},
++                         self.up.add(self.real_body()))
++        self.assertIn("web-test-hummus-it.json", self.names())
++        self.assertIn("web-test-hummus-en.json", self.names())
++        self.assertFalse([n for n in self.names() if n.endswith(".part")])
++        self.assertFalse((self.folder / "index.json").exists())  # the web server writes the index, not the upload
++        with self.assertRaises(Problem) as cm:
++            self.up.add(self.real_body())
++        self.assertEqual(409, cm.exception.status)
++
++    def test_same_upload_key_is_added_once(self):
++        first = self.up.add(self.real_body(), "k-0123456789")
++        before = self.names()
++        self.assertEqual(first, self.up.add(self.real_body(), "k-0123456789"))
++        self.assertEqual(before, self.names())
++        with self.assertRaises(Problem) as cm:
++            self.up.add(self.real_body(), "k-9999999999")
++        self.assertEqual(409, cm.exception.status)
++
++    def test_rejected_recipe_leaves_the_folder_as_it_was(self):
++        # a stand-in build_index.py that refuses titles with REJECT, as the template's tools refuse a bad recipe
++        stub = Path(self.tmp.name) / "stub"
++        (stub / "tools").mkdir(parents=True)
++        (stub / "tools" / "build_index.py").write_text(BUILD_INDEX_ARG)
++        s = Settings.from_env({"MCC_TOKEN": "x", "MCC_DATA_DIR": str(Path(self.tmp.name) / "data"),
++                               "MCC_STORE": "folder", "MCC_REPO_DIR": str(self.folder), "MCC_TOOLS_DIR": str(stub)})
++        before = self.names()
++        b = self.real_body()
++        for r in b["recipes"]:
++            r["title"] = "REJECT me"
++        with self.assertRaises(Problem) as cm:
++            upload.Uploader(s).add(b)
++        self.assertEqual(422, cm.exception.status)
++        self.assertIn("rejected by the test", str(cm.exception))
++        self.assertEqual(before, self.names())
++
++    def test_folder_without_recipes_is_reported(self):
++        shutil_rm = subprocess.run(["rm", "-rf", str(self.folder / "recipes")], check=True)
++        self.assertEqual(0, shutil_rm.returncode)
++        with self.assertRaises(RuntimeError):
++            self.up.sync()
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/server/upload.py b/server/upload.py
+index 4375697..3ecb994 100644
+--- a/server/upload.py
++++ b/server/upload.py
+@@ -3,6 +3,9 @@
+ Contract: docs/RECIPE-UPLOAD.md. Checks here first (key, one pt and one en, ids, machine limits, same structure and
+ photo in both languages), then the repository's own tools/build_index.py decides, as the repository build does.
+ The result is committed and pushed, and MCC_DEPLOY_CMD (if set) runs in the background.
++
++With MCC_STORE=folder (the all-in-one Docker image) there is no git: the recipe folder is checked with the same
++build_index.py in a scratch copy, and the files are written into it; the web server picks them up on its next check.
+ """
+ from __future__ import annotations
+ 
+@@ -13,8 +16,10 @@ import io
+ import json
+ import os
+ import re
++import shutil
+ import subprocess
+ import sys
++import tempfile
+ import threading
+ import urllib.request
+ from pathlib import Path
+@@ -131,8 +136,10 @@ def _loose(tag: str) -> str:
+ 
+ 
+ def map_tags(by_lang: dict, repo: Path):
++    """[repo] is the repository folder (its index.json), or the index.json file itself."""
++    index_file = repo if repo.suffix == ".json" else repo / "index.json"
+     try:
+-        index = json.loads((repo / "index.json").read_text(encoding="utf-8")).get("recipes") or []
++        index = json.loads(index_file.read_text(encoding="utf-8")).get("recipes") or []
+     except (OSError, ValueError, AttributeError):
+         index = []
+     for lang, r in by_lang.items():
+@@ -224,6 +231,10 @@ class Uploader:
+     def sync(self):
+         """Makes the clone exactly the remote branch: nothing left over from an earlier failed upload."""
+         repo = self.s.repo_dir
++        if self.s.store == "folder":
++            if not (repo / "recipes").is_dir():
++                raise RuntimeError(f"{repo}/recipes not found: mount the recipe folder (recipes/ and images/) there")
++            return
+         if not (repo / ".git").exists():
+             if not self.s.repo_url:
+                 raise RuntimeError(f"{repo} is not a git clone and MCC_REPO_URL is not set")
+@@ -249,6 +260,8 @@ class Uploader:
+ 
+     def earlier(self, upload_key: str) -> dict | None:
+         """The answer to an upload already committed with this key (the "Upload-Key:" line of its commit)."""
++        if self.s.store == "folder":
++            return self.remembered(upload_key)
+         h = self.git("log", "-n", "1", "-F", f"--grep=Upload-Key: {upload_key}", "--format=%H",
+                      f"origin/{self.s.git_branch}").stdout.strip()
+         if not h:
+@@ -261,6 +274,8 @@ class Uploader:
+         return {"key": key, "ids": [f"{key}-{lang}" for lang in LANGUAGES]}
+ 
+     def _add(self, body, upload_key: str | None = None) -> dict:
++        if self.s.store == "folder":
++            return self._add_folder(body, upload_key)
+         repo = self.s.repo_dir
+         self.sync()
+         if upload_key:
+@@ -299,6 +314,90 @@ class Uploader:
+             log(f"push rejected for {key} (attempt {attempt + 1}), retrying on the new {self.s.git_branch}")
+         raise RuntimeError("could not push to the recipe repository")
+ 
++    # ------------------------------------------------------------ folder mode (no git)
++
++    def keys_file(self) -> Path:
++        return self.s.repo_dir / ".mcc-upload-keys.json"
++
++    def remembered(self, upload_key: str) -> dict | None:
++        """Folder mode: the answer to an upload already written with this Idempotency-Key, if its files are still there."""
++        try:
++            key = json.loads(self.keys_file().read_text(encoding="utf-8")).get(upload_key)
++        except (OSError, ValueError, AttributeError):
++            return None
++        if isinstance(key, str) and all((self.s.repo_dir / f"recipes/{key}-{lang}.json").is_file() for lang in LANGUAGES):
++            return {"key": key, "ids": [f"{key}-{lang}" for lang in LANGUAGES]}
++        return None
++
++    def remember(self, upload_key: str, key: str):
++        try:
++            try:
++                known = json.loads(self.keys_file().read_text(encoding="utf-8"))
++            except (OSError, ValueError):
++                known = {}
++            known = dict(list(known.items())[-199:]) if isinstance(known, dict) else {}
++            known[upload_key] = key
++            self.keys_file().write_text(json.dumps(known), encoding="utf-8")
++        except OSError as e:
++            log(f"could not remember the upload key: {e}")  # only a retry after a lost reply would add a second copy
++
++    def check_folder(self) -> str | None:
++        """Runs the recipe tools' build_index.py over a scratch copy of the folder (links to recipes/ and images/);
++        returns None when everything is valid, else its first complaint. The served index.json is not touched."""
++        repo = self.s.repo_dir
++        stage = Path(tempfile.mkdtemp(prefix="mcc-check-"))
++        try:
++            for name in ("recipes", "images"):
++                if (repo / name).is_dir():
++                    (stage / name).symlink_to(repo / name)
++            script = self.s.tools_dir / "tools" / "build_index.py"
++            b = subprocess.run([sys.executable, "-I", str(script), str(stage)], env=self.env, capture_output=True,
++                               text=True, timeout=300)
++            if b.returncode:
++                return next((ln.strip() for ln in (b.stderr or b.stdout).splitlines() if ln.strip()), "") \
++                    or "build_index.py failed"
++            return None
++        finally:
++            shutil.rmtree(stage, ignore_errors=True)
++
++    def _add_folder(self, body, upload_key: str | None = None) -> dict:
++        repo = self.s.repo_dir
++        self.sync()
++        if upload_key:
++            done = self.remembered(upload_key)
++            if done:
++                log(f"upload {upload_key[:12]} was already added as {done['key']}")
++                return done
++        key, by_lang = check(body, self.s.tools_dir)
++        files = [repo / f"recipes/{key}-{lang}.json" for lang in LANGUAGES]
++        if any(f.exists() for f in files):
++            raise Problem(409, "a recipe with this key already exists")
++        map_tags(by_lang, self.s.index_file)
++        before = {p.name for p in (repo / "images").glob("*")} if (repo / "images").is_dir() else set()
++        rel = photo(by_lang, repo)
++        parts = [f.with_name(f".{f.name}.part") for f in files]
++        try:
++            for lang, part in zip(LANGUAGES, parts):  # both files appear together, never one alone
++                part.write_text(json.dumps(by_lang[lang], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
++            for part, f in zip(parts, files):
++                part.replace(f)
++        except OSError as e:
++            raise RuntimeError(f"could not write to {repo}: {e} (is the folder writable by this container's user?)") from e
++        finally:
++            for part in parts:
++                part.unlink(missing_ok=True)
++        problem = self.check_folder()
++        if problem:
++            for f in files:
++                f.unlink(missing_ok=True)
++            if rel and Path(rel).name not in before:  # a photo another recipe already uses stays
++                (repo / rel).unlink(missing_ok=True)
++            raise Problem(422, f"the recipe repository rejected it: {problem[:200]}")
++        if upload_key:
++            self.remember(upload_key, key)
++        log(f"added {key} to {repo}; the recipe server shows it at its next check")
++        return {"key": key, "ids": [f"{key}-{lang}" for lang in LANGUAGES]}
++
+     def deploy(self):
+         """Runs MCC_DEPLOY_CMD in the background. While it runs, later uploads share one more run after it."""
+         if not self.s.deploy_cmd:
