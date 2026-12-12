@@ -6,6 +6,9 @@ Everything here is optional. The machine works without a server. Add the parts y
 > the images from this fork instead (`docker compose up -d --build`, as in the folders below) or let this fork's
 > GitHub Actions publish them to `ghcr.io/<your-user>/…`. Every `ghcr.io/brunoaclopes/…` name below stands for that.
 
+> **All-in-one image:** if you only want the recipe server and the phone upload (no git, no video import), the
+> single image in [`docker/`](../docker) does both on one port: [docker/README.md](../docker/README.md).
+
 | Part | What it gives you | Needs |
 |---|---|---|
 | **Recipe server** | guided recipes on the machine and the phone | Docker (image `ghcr.io/brunoaclopes/mcc-recipe-server`), or any static web server |

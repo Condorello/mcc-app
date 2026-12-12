@@ -1,0 +1,24 @@
+# Recipe server + phone upload service in ONE container (no git, no video import).
+#
+#   1. put your recipes in the folder below: recipes/ and images/ (copy the ones from the fork's recipe-repo/)
+#   2. make a token:  openssl rand -base64 32   and put it in MCC_TOKEN
+#   3. docker compose up -d --build
+#
+# The robot's recipe address and the phone's upload address are the same: http://<host>:8088
+# Replace YOUR-USER: the build gets the code from your fork on GitHub (OpenMediaVault's compose plugin has no local copy).
+services:
+  mcc:
+    build:
+      context: https://github.com/YOUR-USER/mcc-app.git#master
+      dockerfile: docker/all-in-one.Dockerfile
+    image: mcc-all-in-one:local
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    environment:
+      MCC_TOKEN: "change-me"          # the apps send it as "Authorization: Bearer <token>"; empty = recipe server only
+      MCC_UID: "1000"                 # owner of the recipe folder: ls -ln on the host
+      MCC_GID: "1000"
+      MCC_REINDEX_SECONDS: "60"
+    volumes:
+      - /path/to/MonsieurCuisine_ricette:/recipes     # read-write: the phone's uploads are written here

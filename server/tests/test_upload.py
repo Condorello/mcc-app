@@ -104,6 +104,17 @@ BUILD_INDEX = textwrap.dedent('''
 ''')
 
 
+BUILD_INDEX_ARG = textwrap.dedent('''
+    import json, sys
+    from pathlib import Path
+    repo = Path(sys.argv[1])
+    bad = [p.name for p in sorted((repo / "recipes").glob("*.json")) if "REJECT" in json.loads(p.read_text())["title"]]
+    for name in bad:
+        print(f"INVALID {name}: rejected by the test", file=sys.stderr)
+    sys.exit(1 if bad else 0)
+''')
+
+
 def sh(*args, cwd=None):
     return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout
 
@@ -175,6 +186,83 @@ class RepositoryFlow(unittest.TestCase):
         self.assertIn("INVALID web-test-soup-en.json: rejected by the test", str(cm.exception))
         self.assertNotIn("recipes/web-test-soup-it.json", self.remote_files())
         self.assertEqual("", sh("git", "status", "--porcelain", cwd=self.s.repo_dir))  # clone left clean
+
+
+REPO_TEMPLATE = Path(__file__).resolve().parents[2] / "recipe-repo"
+
+
+class FolderFlow(unittest.TestCase):
+    """MCC_STORE=folder (the all-in-one Docker image): a plain folder, checked with the recipe tools' build_index.py."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.folder = t / "recipes-folder"
+        self.folder.mkdir()
+        for name in ("recipes", "images"):
+            subprocess.run(["cp", "-r", str(REPO_TEMPLATE / name), str(self.folder / name)], check=True)
+        self.s = Settings.from_env({"MCC_TOKEN": "x", "MCC_DATA_DIR": str(t / "data"), "MCC_STORE": "folder",
+                                    "MCC_REPO_DIR": str(self.folder), "MCC_TOOLS_DIR": str(REPO_TEMPLATE)})
+        self.up = upload.Uploader(self.s)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def real_body(self, key="web-test-hummus"):
+        recipes = []
+        for lang in ("it", "en"):
+            r = json.loads((self.folder / "recipes" / f"sample-hummus-{lang}.json").read_text(encoding="utf-8"))
+            r["id"] = f"{key}-{lang}"
+            r["tags"] = ["salsa"] if lang == "it" else ["dips"]
+            r.pop("image", None)
+            recipes.append(r)
+        return {"key": key, "recipes": recipes}
+
+    def names(self):
+        return sorted(p.name for p in (self.folder / "recipes").iterdir())
+
+    def test_add_writes_both_files_readable_and_no_leftovers(self):
+        self.assertEqual({"key": "web-test-hummus", "ids": ["web-test-hummus-it", "web-test-hummus-en"]},
+                         self.up.add(self.real_body()))
+        self.assertIn("web-test-hummus-it.json", self.names())
+        self.assertIn("web-test-hummus-en.json", self.names())
+        self.assertFalse([n for n in self.names() if n.endswith(".part")])
+        self.assertFalse((self.folder / "index.json").exists())  # the web server writes the index, not the upload
+        with self.assertRaises(Problem) as cm:
+            self.up.add(self.real_body())
+        self.assertEqual(409, cm.exception.status)
+
+    def test_same_upload_key_is_added_once(self):
+        first = self.up.add(self.real_body(), "k-0123456789")
+        before = self.names()
+        self.assertEqual(first, self.up.add(self.real_body(), "k-0123456789"))
+        self.assertEqual(before, self.names())
+        with self.assertRaises(Problem) as cm:
+            self.up.add(self.real_body(), "k-9999999999")
+        self.assertEqual(409, cm.exception.status)
+
+    def test_rejected_recipe_leaves_the_folder_as_it_was(self):
+        # a stand-in build_index.py that refuses titles with REJECT, as the template's tools refuse a bad recipe
+        stub = Path(self.tmp.name) / "stub"
+        (stub / "tools").mkdir(parents=True)
+        (stub / "tools" / "build_index.py").write_text(BUILD_INDEX_ARG)
+        s = Settings.from_env({"MCC_TOKEN": "x", "MCC_DATA_DIR": str(Path(self.tmp.name) / "data"),
+                               "MCC_STORE": "folder", "MCC_REPO_DIR": str(self.folder), "MCC_TOOLS_DIR": str(stub)})
+        before = self.names()
+        b = self.real_body()
+        for r in b["recipes"]:
+            r["title"] = "REJECT me"
+        with self.assertRaises(Problem) as cm:
+            upload.Uploader(s).add(b)
+        self.assertEqual(422, cm.exception.status)
+        self.assertIn("rejected by the test", str(cm.exception))
+        self.assertEqual(before, self.names())
+
+    def test_folder_without_recipes_is_reported(self):
+        shutil_rm = subprocess.run(["rm", "-rf", str(self.folder / "recipes")], check=True)
+        self.assertEqual(0, shutil_rm.returncode)
+        with self.assertRaises(RuntimeError):
+            self.up.sync()
 
 
 if __name__ == "__main__":
