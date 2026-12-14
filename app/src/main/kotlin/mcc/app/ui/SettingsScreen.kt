@@ -107,22 +107,51 @@ class SettingsScreen(app: AppUi) : Screen(app) {
     }
 
     /**
-     * One button per language file the app was built with (mcc.app.i18n.L), at most three to a row, so a new
-     * language file shows up here with no code change.
+     * Every language file the app was built with (mcc.app.i18n.L), so a new file shows up here with no code change.
+     * Up to [mcc.app.i18n.L.BUTTONS_MAX] languages: one segmented row, a tap each. With more: the current language,
+     * and a tap opens the list below it, each language in its own name and in the current one.
      */
     private fun languagePicker(selected: String): View {
-        val all = mcc.app.i18n.L.choices()
-        val rows = (all.size + 2) / 3
-        val perRow = (all.size + rows - 1) / rows
-        val segs = ArrayList<LinearLayout>()
-        return LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            all.chunked(perRow).forEachIndexed { i, row ->
-                val seg = segment(row, selected) { code -> segs.forEach { selectSegment(it, code) }; app.setLanguage(code) }
-                segs += seg
-                addView(seg, lp(-1, T.dp(54)).apply { if (i > 0) topMargin = T.dp(8) })
-            }
+        val L = mcc.app.i18n.L
+        val all = L.choices()
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        if (all.size <= L.BUTTONS_MAX) {
+            box.addView(segment(all, selected) { app.setLanguage(it) }, lp(-1, T.dp(54)))
+            return box
         }
+        val list = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL; background = T.glass(26); setPadding(T.dp(4), T.dp(4), T.dp(4), T.dp(4))
+            visibility = View.GONE
+        }
+        val head = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = T.glass(26)
+            setPadding(T.dp(18), 0, T.dp(16), 0)
+        }
+        head.addView(T.text(c, all.firstOrNull { it.first == selected }?.second ?: selected, 16f, T.TEXT, T.heavy), lp(0, -2, 1f))
+        val chevron = IconView(c, Icon.DOWN, T.TEXT_2)
+        head.addView(chevron, lp(T.dp(22), T.dp(22)))
+        head.setOnClickListener {
+            val open = list.visibility != View.VISIBLE
+            list.visibility = if (open) View.VISIBLE else View.GONE
+            chevron.animate().rotation(if (open) 180f else 0f).setDuration(180).start()
+            app.play(mcc.app.Sounds.Cue.TAP)
+        }
+        for ((code, name) in all) {
+            val sel = code == selected
+            val row = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(T.dp(14), 0, T.dp(14), 0)
+                background = if (sel) T.gradient(T.AMBER, T.EMBER, 20) else T.pressable(android.graphics.drawable.ColorDrawable(0))
+                setOnClickListener { if (!sel) app.setLanguage(code) }
+            }
+            row.addView(T.text(c, name, 16f, if (sel) T.ON_ACCENT else T.TEXT, T.heavy).apply { maxLines = 1 }, lp(-2, -2))
+            row.addView(T.text(c, L.nameInActive(code)?.let { "  ·  $it" } ?: "", 14f, if (sel) T.ON_ACCENT else T.TEXT_2, T.semibold)
+                .apply { maxLines = 1 }, lp(0, -2, 1f))
+            if (sel) row.addView(IconView(c, Icon.CHECK, T.ON_ACCENT), lp(T.dp(20), T.dp(20)))
+            list.addView(row, lp(-1, T.dp(50)))
+        }
+        box.addView(head, lp(-1, T.dp(54)))
+        box.addView(list, lp(-1, -2).apply { topMargin = T.dp(8) })
+        return box
     }
 
     private fun selectSegment(seg: LinearLayout, code: String) {

@@ -93,6 +93,19 @@ object L {
     /** For the language pickers: (code, the language's own name), sorted by name. */
     fun choices(): List<Pair<String, String>> = codes.map { it to texts(it)["language.name"] }.sortedBy { it.second.lowercase(Locale.ROOT) }
 
+    /**
+     * The language's name in the active language ("Deutsch" in an English UI: "German"), for the pickers' second
+     * line, so a language can be found by someone who can't read its own name; null when it reads the same.
+     */
+    fun nameInActive(code: String): String? {
+        val own = texts(code)["language.name"]
+        val there = texts(code).locale.getDisplayLanguage(s.locale).replaceFirstChar { it.titlecase(s.locale) }
+        return there.takeIf { it.isNotBlank() && !it.equals(own, ignoreCase = true) }
+    }
+
+    /** Up to this many languages, the pickers show one button each; with more, a list. */
+    const val BUTTONS_MAX = 3
+
     @Synchronized fun texts(code: String): Texts = texts.getOrPut(code) {
         source.open(code + EXT).use { Texts.read(code, it, if (code == ENGLISH) null else texts(ENGLISH)) }
     }
