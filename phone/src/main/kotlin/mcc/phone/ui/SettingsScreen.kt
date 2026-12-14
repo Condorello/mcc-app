@@ -215,7 +215,8 @@ fun SettingsScreen(modifier: Modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Label(S.language, Mc.text2, Icon.GLOBE)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("" to S.systemDefault, "pt" to "Português", "en" to "English").forEach { (k, label) ->
+                    // every language file the app was built with: a new file shows up here with no code change
+                    (listOf("" to S.systemDefault) + L.choices()).forEach { (k, label) ->
                         FilterChip(selected = lang == k, onClick = {
                             lang = k; p.language = k; P.set(p.languageCode()); app.notifier.channels(); (ctx as? Activity)?.recreate()
                         }, label = { Text(label) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Mc.amber, selectedLabelColor = Mc.onAccent))

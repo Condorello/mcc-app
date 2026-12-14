@@ -77,7 +77,7 @@ class RecipePublisherTest {
 
     private fun recipe(lang: String) = Recipe(
         format = Recipe.FORMAT, id = "my-sopa-123-$lang", title = if (lang == "pt") "Sopa" else "Soup", language = lang,
-        tags = listOf(if (lang == "pt") mcc.app.i18n.Pt.tagMine else mcc.app.i18n.En.tagMine, "Sopas"),
+        tags = listOf(mcc.app.i18n.L.strings(lang).tagMine, "Sopas"),
         ingredients = listOf(IngredientGroup(null, listOf(Ingredient("1 cebola")))),
         steps = listOf(Step.Instruction("Corte."), Step.Machine("Coza.", segments = listOf(mcc.recipe.Segment(600, 1, 100)))),
     )

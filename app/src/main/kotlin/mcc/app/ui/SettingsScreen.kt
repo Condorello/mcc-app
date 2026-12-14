@@ -106,6 +106,25 @@ class SettingsScreen(app: AppUi) : Screen(app) {
         selectSegment(this, selected)
     }
 
+    /**
+     * One button per language file the app was built with (mcc.app.i18n.L), at most three to a row, so a new
+     * language file shows up here with no code change.
+     */
+    private fun languagePicker(selected: String): View {
+        val all = mcc.app.i18n.L.choices()
+        val rows = (all.size + 2) / 3
+        val perRow = (all.size + rows - 1) / rows
+        val segs = ArrayList<LinearLayout>()
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            all.chunked(perRow).forEachIndexed { i, row ->
+                val seg = segment(row, selected) { code -> segs.forEach { selectSegment(it, code) }; app.setLanguage(code) }
+                segs += seg
+                addView(seg, lp(-1, T.dp(54)).apply { if (i > 0) topMargin = T.dp(8) })
+            }
+        }
+    }
+
     private fun selectSegment(seg: LinearLayout, code: String) {
         for (i in 0 until seg.childCount) {
             val v = seg.getChildAt(i) as TextView
@@ -162,7 +181,7 @@ class SettingsScreen(app: AppUi) : Screen(app) {
 
         // ---- left: how the machine looks and behaves ----
         val lc = card("language", S.language, Icon.GLOBE, T.AMBER)
-        lc.addView(segment(listOf("pt" to "Português", "en" to "English"), p.uiLanguage) { app.setLanguage(it) }, lp(-1, T.dp(54)))
+        lc.addView(languagePicker(p.uiLanguage), lp(-1, -2))
 
         val ac = card("appearance", S.appearance, Icon.SUN, T.AMBER)
         themeSeg = segment(listOf("auto" to S.themeAuto, "day" to S.themeDay, "night" to S.themeNight), p.theme) { app.setTheme(it) }
@@ -283,7 +302,7 @@ class SettingsScreen(app: AppUi) : Screen(app) {
         val st = app.service?.mqttStatus ?: "off"
         mqttStatus.put(when { st == "off" -> S.notConnected; st == "connected" -> S.connectedWord; st.startsWith("connecting") -> S.connecting; else -> st })
         mqttDot.color = when { st == "connected" -> T.OK; st == "off" -> T.TEXT_3; else -> T.AMBER }
-        repoStatus.put(S.recipesAvailable(app.index?.visible(app.prefs.uiLanguage)?.size ?: 0))
+        repoStatus.put(S.recipesAvailable(app.index?.visible(S.recipeLanguage)?.size ?: 0))
         val s = snap
         kv[S.link]?.put(if (s?.connected == true) S.connectedWord else if (MachineService.status.startsWith("BLOCKED")) S.stockApp else S.offline)
         kv[S.powerBoard]?.put(S.firmware(s?.lastFrame?.firmwareVersion?.toString() ?: "—"))

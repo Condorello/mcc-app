@@ -62,7 +62,7 @@ object Importer {
 
     fun start(input: String) {
         if (_state.value is State.Working || input.isBlank()) return
-        val lang = app.prefs.languageCode()
+        val lang = mcc.app.i18n.L.strings(app.prefs.languageCode()).recipeLanguage
         val other = if (lang == "pt") "en" else "pt"
         _state.value = State.Working(Stage.READING, System.currentTimeMillis())
         app.scope.launch {

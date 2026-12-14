@@ -21,6 +21,7 @@ class PhoneApp : Application() {
         super.onCreate()
         app = this
         prefs = PhonePrefs(this)
+        mcc.app.i18n.L.init(assets)
         P.set(prefs.languageCode())
         T.init(this)
         mcc.phone.ui.Mc.dynamicOn.value = prefs.dynamicColor

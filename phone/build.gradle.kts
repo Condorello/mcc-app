@@ -68,6 +68,8 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     androidResources { localeFilters += listOf("en", "pt") }
     lint { abortOnError = false; checkReleaseBuilds = false }
+    // unit tests read the language files from the classpath (mcc.app.i18n.L)
+    sourceSets.getByName("test").resources.srcDir("../common/src/main/assets")
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/AL2.0", "META-INF/LGPL2.1") }
 }
 
@@ -89,4 +91,37 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.glance:glance-material3:1.2.0")
+
+    testImplementation(kotlin("test-junit"))
+    testImplementation("junit:junit:4.13.2")
+}
+
+/**
+ * res/xml/locales_config.xml (the languages Android offers for this app in its settings), written from the language
+ * files in common/src/main/assets/i18n: adding a file there is all a new language needs.
+ */
+abstract class LocaleConfigTask : DefaultTask() {
+    @get:InputDirectory abstract val languages: DirectoryProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun write() {
+        val tags = languages.get().asFile.listFiles { f -> f.name.endsWith(".properties") }!!.sortedBy { it.name }.map { f ->
+            val p = Properties().apply { f.reader(Charsets.UTF_8).use { load(it) } }
+            p.getProperty("language.locale") ?: throw GradleException("${f.name} has no language.locale")
+        }
+        val xml = outputDir.get().asFile.resolve("xml/locales_config.xml")
+        xml.parentFile.mkdirs()
+        xml.writeText(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<locale-config xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
+                tags.joinToString("") { "    <locale android:name=\"$it\" />\n" } + "</locale-config>\n"
+        )
+    }
+}
+
+val localeConfig = tasks.register<LocaleConfigTask>("generateLocaleConfig") {
+    languages.set(rootProject.layout.projectDirectory.dir("common/src/main/assets/i18n"))
+}
+
+androidComponents {
+    onVariants { it.sources.res?.addGeneratedSourceDirectory(localeConfig, LocaleConfigTask::outputDir) }
 }
