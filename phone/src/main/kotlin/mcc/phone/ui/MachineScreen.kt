@@ -112,7 +112,8 @@ fun rememberOnline(): Pair<MachineState?, Boolean> {
 @Composable
 fun rememberLoadedRecipe(id: String?): Recipe? {
     val known = Recipes.state.collectAsState().value.index.size
-    return produceState<Recipe?>(null, id, known) { value = id?.let { Recipes.byId(it) } }.value
+    val machine by LinkClient.recipe.collectAsState()
+    return produceState<Recipe?>(null, id, known, machine) { value = id?.let { Recipes.forMachine(it, machine) } }.value
 }
 
 /** Live machine view. On the folded / small phone it is the whole screen; unfolded it sits next to the recipe. */

@@ -108,6 +108,7 @@ The payload is `MachineState` in `link/src/main/kotlin/mcc/link/Link.kt`, the sa
 |---|---|---|
 | `mcc/scale` | no | live scale reading in grams (or `null`), up to 4 times a second, for the phone app's live readout. Home Assistant does not use it |
 | `mcc/recipe_image` | yes | URL of the loaded recipe's photo; published only when a recipe with a photo is loaded (otherwise it keeps the last one) |
+| `mcc/recipe` | yes | the loaded recipe as recipe JSON (`recipe-repo/FORMAT.md`), and empty when none is loaded, which clears it. For the phone app's cook-along, which needs it for recipes not in its own list, such as the soup worked out from the weighed vegetables. Home Assistant does not use it |
 
 ## Entities
 

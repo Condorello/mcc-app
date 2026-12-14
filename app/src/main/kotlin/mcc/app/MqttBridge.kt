@@ -148,6 +148,7 @@ class MqttBridge(private val service: MachineService, private val prefs: Prefs) 
         lastPayload = null
         lastImage = null
         lastScale = null
+        lastRecipe = ""
     }
 
     /** Accepts a bare word ("stop") or JSON ({"command":"stop"}); see [Command]. Anything else is ignored. */
@@ -187,6 +188,8 @@ class MqttBridge(private val service: MachineService, private val prefs: Prefs) 
     private var lastScale: Int? = null
     private var lastScaleAt = 0L
     private var lastImage: String? = null
+    /** The recipe last published on [Topics.RECIPE] (by identity: a re-measured soup is a new object); "" = none yet. */
+    private var lastRecipe: Any? = ""
 
     /** The live scale (for the phone) and the recipe photo URL (for Home Assistant's image entity). */
     private fun publishSide(c: MqttClient, now: Long) {
@@ -200,6 +203,12 @@ class MqttBridge(private val service: MachineService, private val prefs: Prefs) 
             if (img != null && img != lastImage) {
                 c.publish(Topics.RECIPE_IMAGE, MqttMessage(img.toByteArray()).apply { qos = 1; isRetained = true })
                 lastImage = img
+            }
+            val r = service.recipe
+            if (r !== lastRecipe) {
+                val json = r?.let { mcc.recipe.Recipe.json.encodeToString(mcc.recipe.Recipe.serializer(), it) } ?: ""
+                c.publish(Topics.RECIPE, MqttMessage(json.toByteArray()).apply { qos = 1; isRetained = true })
+                lastRecipe = r
             }
         } catch (e: Exception) {
             status = "publish failed: ${e.message}"

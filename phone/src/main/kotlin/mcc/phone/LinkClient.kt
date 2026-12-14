@@ -36,6 +36,10 @@ object LinkClient {
     @Volatile private var scaleAt = -10_000L
     val state: StateFlow<MachineState?> = _state
     /** "online", "offline" or null (not heard yet). */
+    private val _recipe = MutableStateFlow<mcc.recipe.Recipe?>(null)
+    /** The recipe loaded on the machine, as the machine has it ([Topics.RECIPE]); null with an older machine app. */
+    val recipe: StateFlow<mcc.recipe.Recipe?> = _recipe
+
     private val _available = MutableStateFlow<String?>(null)
     val available: StateFlow<String?> = _available
     private val _events = MutableSharedFlow<MachineEvent>(extraBufferCapacity = 16)
@@ -115,7 +119,7 @@ object LinkClient {
         })
         c.connect(o)
         client = c
-        c.subscribe(arrayOf(Topics.STATE, Topics.AVAILABILITY, Topics.EVENT, Topics.SCALE), intArrayOf(1, 1, 1, 0))
+        c.subscribe(arrayOf(Topics.STATE, Topics.AVAILABILITY, Topics.EVENT, Topics.SCALE, Topics.RECIPE), intArrayOf(1, 1, 1, 0, 1))
     }
 
     private fun onMessage(topic: String, payload: String) {
@@ -130,6 +134,9 @@ object LinkClient {
             }
             Topics.AVAILABILITY -> _available.value = payload.trim()
             Topics.EVENT -> runCatching { MachineEvent.decode(payload) }.onSuccess { _events.tryEmit(it) }
+            Topics.RECIPE -> _recipe.value = payload.takeIf { it.isNotBlank() }?.let { p ->
+                runCatching { mcc.recipe.Recipe.parse(p) }.onFailure { Log.w(TAG, "bad recipe: ${it.message}") }.getOrNull()
+            }
         }
     }
 }
