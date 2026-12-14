@@ -64,7 +64,9 @@ import kotlin.math.absoluteValue
  */
 @Composable
 fun CookMode(recipeId: String, onClose: () -> Unit) {
-    val written by produceState<Recipe?>(null, recipeId) { value = Recipes.byId(recipeId) }
+    val machine by LinkClient.recipe.collectAsState()
+    val known = Recipes.state.collectAsState().value.index.size
+    val written by produceState<Recipe?>(null, recipeId, known, machine) { value = Recipes.forMachine(recipeId, machine) }
     val view = LocalView.current
     DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     // predictive back: the page shrinks and rounds as the back gesture is drawn, like the recipe page

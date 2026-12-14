@@ -61,4 +61,10 @@ object Recipes {
     }
 
     suspend fun byId(id: String): Recipe? = _state.value.index.firstOrNull { it.id == id }?.let { load(it).getOrNull() }
+
+    /**
+     * A recipe that may be open on the machine: from this phone's list, or else the machine's own copy (the soup, worked
+     * out on the machine from the weighed vegetables, and recipes saved only there are not in the list).
+     */
+    suspend fun forMachine(id: String, machine: Recipe?): Recipe? = byId(id) ?: machine?.takeIf { it.id == id }
 }

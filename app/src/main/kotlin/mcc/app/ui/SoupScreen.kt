@@ -18,8 +18,10 @@ class SoupScreen(app: AppUi) : Screen(app) {
     private var kind = runCatching { Soup.Kind.valueOf(app.prefs.soupKind) }.getOrDefault(Soup.Kind.MIXED)
     private var blend = app.prefs.soupBlend.coerceIn(0, Soup.BLEND_MAX)
     private var onion = app.prefs.soupOnion
+    private var saute = app.prefs.soupSaute
 
     private lateinit var onionChip: TextView
+    private lateinit var sauteChip: TextView
     private lateinit var summary: TextView
 
     override val view: View = build()
@@ -48,20 +50,29 @@ class SoupScreen(app: AppUi) : Screen(app) {
         right.addView(segment(listOf("0" to S.soupChunky, "1" to S.soupRustic, "2" to S.soupSmooth, "3" to S.soupVelvety), "$blend") {
             blend = it.toInt(); app.prefs.soupBlend = blend; update()
         }, LinearLayout.LayoutParams(-1, T.dp(52)))
-        onionChip = T.text(c, "", 15f, T.TEXT, T.bold).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(T.dp(16), 0, T.dp(16), 0)
-            setOnClickListener { onion = !onion; app.prefs.soupOnion = onion; update() }
-            T.press(this)
-        }
+        onionChip = chip { onion = !onion; app.prefs.soupOnion = onion; update() }
         right.addView(onionChip, LinearLayout.LayoutParams(-1, T.dp(56)).apply { topMargin = T.dp(14) })
+        sauteChip = chip { saute = !saute; app.prefs.soupSaute = saute; update() }
+        right.addView(sauteChip, LinearLayout.LayoutParams(-1, T.dp(56)).apply { topMargin = T.dp(8) })
         right.addView(View(c), LinearLayout.LayoutParams(-1, 0, 1f))
         right.addView(HoldButton(c).apply {
             label = S.soupStart; icon = Icon.PLAY; holdMillis = 0; style(T.AMBER, T.EMBER_HOT)
-            onConfirm = { app.cook(Soup.recipe(Soup.Options(null, kind, blend, onion), app.prefs.uiLanguage)) }
+            onConfirm = { app.cook(Soup.recipe(Soup.Options(null, kind, blend, onion, saute), app.prefs.uiLanguage)) }
         }, LinearLayout.LayoutParams(-1, T.dp(64)))
         page.addView(right, LinearLayout.LayoutParams(0, -1, 1.5f))
         update()
         return page
+    }
+
+    private fun chip(onClick: () -> Unit) = T.text(c, "", 15f, T.TEXT, T.bold).apply {
+        gravity = Gravity.CENTER_VERTICAL; setPadding(T.dp(16), 0, T.dp(16), 0)
+        setOnClickListener { onClick() }
+        T.press(this)
+    }
+
+    private fun toggle(v: TextView, on: Boolean, name: String, help: String) {
+        v.text = (if (on) "✓  " else "    ") + name + " · " + help
+        v.background = if (on) T.pressable(T.round(T.withAlpha(T.AMBER, 0x30), 20, T.AMBER, 2)) else T.pressable(T.glass(20))
     }
 
     private fun label(s: String) = T.text(c, s.uppercase(S.locale), 13f, T.TEXT_2, T.heavy).apply { letterSpacing = 0.08f; setPadding(T.dp(4), 0, 0, T.dp(6)) }
@@ -94,10 +105,10 @@ class SoupScreen(app: AppUi) : Screen(app) {
     }
 
     private fun update() {
-        onionChip.text = (if (onion) "✓  " else "    ") + S.soupOnion + " · " + S.soupOnionHelp
-        onionChip.background = if (onion) T.pressable(T.round(T.withAlpha(T.AMBER, 0x30), 20, T.AMBER, 2)) else T.pressable(T.glass(20))
+        toggle(onionChip, onion, S.soupOnion, S.soupOnionHelp)
+        toggle(sauteChip, saute, S.soupSaute, S.soupSauteHelp)
         // an example, so the choices visibly matter
-        val p = Soup.plan(Soup.Options(EXAMPLE_G, kind, blend, onion))
+        val p = Soup.plan(Soup.Options(EXAMPLE_G, kind, blend, onion, saute))
         summary.text = S.soupExample(EXAMPLE_G, p.waterGrams, p.cookSeconds / 60, p.portions)
     }
 

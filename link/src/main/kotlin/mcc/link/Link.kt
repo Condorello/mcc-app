@@ -25,6 +25,12 @@ object Topics {
     const val SCALE = "mcc/scale"
     /** URL of the loaded recipe's photo, retained; only published when there is one (Home Assistant's image entity). */
     const val RECIPE_IMAGE = "mcc/recipe_image"
+    /**
+     * The loaded recipe as recipe JSON (recipe-repo/FORMAT.md), retained; emptied (which clears the retained message)
+     * when none is loaded. For the phone: recipes it cannot read from its own list, such as the soup the machine works
+     * out from the weighed vegetables, or a recipe saved only on the machine. Home Assistant does not use it.
+     */
+    const val RECIPE = "mcc/recipe"
 }
 
 object LinkJson {

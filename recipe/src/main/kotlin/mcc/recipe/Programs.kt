@@ -62,8 +62,10 @@ object Programs {
         weigh(x.t("Pour the water into the bowl.", "Deite a água no copo."), 500),
         say(x.t("Put the eggs in the cooking pot, put it in the bowl and close the lid with the measuring beaker.",
             "Coloque os ovos no acessório de cozer, coloque-o no copo e feche a tampa com o copo de medição.")),
-        run(x.t("Cook the eggs (blade off). The time includes bringing the water to the boil.",
-            "Cozer os ovos (lâmina parada). O tempo inclui levantar fervura."), seg(minutes.toDouble(), 0, 120)),
+        // Speed 1 in reverse, not 0: the board does not heat above 100 °C with the blade stopped in normal mode
+        // (the water stayed cold at speed 0 / 120 °C). The cooking pot keeps the eggs away from the blade.
+        run(x.t("Cook the eggs (blade turning slowly). The time includes bringing the water to the boil.",
+            "Cozer os ovos (lâmina a rodar devagar). O tempo inclui levantar fervura."), seg(minutes.toDouble(), 1, 120, reverse = true)),
         say(x.t("Lift the cooking pot out with the spatula hook and cool the eggs in cold water.",
             "Retire o acessório de cozer com o gancho da espátula e arrefeça os ovos em água fria.")),
         notes = listOf(x.t("Times are for medium eggs straight from the fridge. Add a minute for large eggs.",
