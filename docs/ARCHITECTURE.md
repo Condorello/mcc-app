@@ -84,8 +84,8 @@ publish and by the phone app to read, so the two cannot drift apart ([HOME-ASSIS
 ### `common/`: Android library shared by `app/` and `phone/`
 
 Design tokens (`ui/Theme.kt`), line icons, cover illustrations, the custom Canvas widgets (`ui/Widgets.kt`,
-`Glass.kt`, `RoundImage.kt`), `ImageLoader`, `i18n/Strings.kt` (every machine text, English and European
-Portuguese), `RecipeStore.kt`, the Manrope font and the program photos. The packages are still `mcc.app.*`.
+`Glass.kt`, `RoundImage.kt`), `ImageLoader`, `i18n/Strings.kt` (every machine text, from the language files in
+`assets/i18n`), `RecipeStore.kt`, the Manrope font and the program photos. The packages are still `mcc.app.*`.
 
 - `AiClient.kt`: recipe import through any OpenAI-compatible chat API: web pages, pasted text, YouTube pages and
   video transcripts; revisions from the user's feedback; translation; `tweak` improves an existing recipe from the
@@ -110,12 +110,12 @@ Compose and Material 3, minSdk 29, application id `io.github.brunoaclopes.mcc.ph
 | `Led.kt` | RGB LED patterns on their own thread |
 | `BootReceiver.kt` | opens the app ~5 s after the tablet starts (Settings → Machine → Open at startup, on by default); the Home button keeps opening the chosen launcher |
 | `MqttBridge.kt` | Home Assistant discovery, state and commands ([HOME-ASSISTANT.md](HOME-ASSISTANT.md)) |
-| `RecipeStore.kt` (in `common/`) | downloads `index.json` and recipes (sha256-checked) and caches them for offline use; adds the built-in programs and the recipes imported on the machine (`mine/`). Both apps show the cached index first and refresh it in the background (stale-while-revalidate), again when it is older than 15 minutes. With **Monsieur Cuisine online recipes** on (Settings, off by default) it also lists the website's official MC2.0/MC3.0 recipes in the UI language (list cached, downloaded again at most once a day, about 12 requests; tagged "Online"; with **Include member recipes** also the recipes members published, source `member`, tagged "Community", cached in a separate list so the switch takes effect at once, and converted with a note that their settings are not checked), hides those whose stock recipe number (in the photo name) matches an `mc2-`/`mc3-` recipe of the server, and downloads and converts a recipe only when it is opened (`online/recipes/`). The ingredient search reads online recipes only once they have been opened |
+| `RecipeStore.kt` (in `common/`) | downloads `index.json` and recipes (sha256-checked) and caches them for offline use; adds the built-in programs and the recipes imported on the machine (`mine/`). Both apps show the cached index first and refresh it in the background (stale-while-revalidate), again when it is older than 15 minutes. With **Monsieur Cuisine online recipes** on (Settings, off by default) it also lists the website's official MC2.0/MC3.0 recipes in the UI language's recipe language (list cached, downloaded again at most once a day, about 12 requests; tagged "Online"; with **Include member recipes** also the recipes members published, source `member`, tagged "Community", cached in a separate list so the switch takes effect at once, and converted with a note that their settings are not checked), hides those whose stock recipe number (in the photo name) matches an `mc2-`/`mc3-` recipe of the server, and downloads and converts a recipe only when it is opened (`online/recipes/`). The ingredient search reads online recipes only once they have been opened |
 | `AiClient.kt` (in `common/`) | OpenAI-compatible chat client for the recipe import; output goes through `Recipe.parse` and `RecipeFit` |
 | `Prefs.kt` | settings, and the cooking history (recipes finished, newest first; "Cooked lately" in Recipes) |
 | `Sounds.kt` | small synthesized sounds (start, stop, step, weighed, done, alerts, knob ticks), generated at start-up and played on the alarm stream |
 | `Sun.kt` | sunrise and sunset for the Auto look |
-| `i18n/Strings.kt` (in `common/`) | every user-visible text, English and European Portuguese |
+| `i18n/Strings.kt`, `i18n/Texts.kt` (in `common/`) | every user-visible text, read from `assets/i18n/<code>.properties` (one file per language, see [TRANSLATING.md](TRANSLATING.md)); `L` lists the languages and holds the active one |
 | `MainActivity.kt` | the shell: rail, top bar with STOP, screen host, dialogs, toasts, sounds |
 | `ui/*Screen.kt` | Home, Programs, Manual, Recipes, Cook, Settings, and Soup (the automatic soup's setup, opened from Programs). The Recipes search also matches ingredients: a background thread reads every recipe once and keeps its ingredient text, and comma-separated words must all match ("chicken, rice") |
 | `ui/RunOverlay.kt` | the full-screen countdown shown while the machine runs |
@@ -207,10 +207,13 @@ brightness**: 25, 50 or 100 %.
 
 ## UI
 
-- **Languages**: all text is in `i18n/Strings.kt`, an abstract class with one object per language, so a missing
-  translation fails the build. The machine and recipe layers return codes, never sentences. The first-run
-  language follows the tablet (Portuguese on a Portuguese tablet, otherwise English). Changing it rebuilds the
-  screens and also sets the recipe filter.
+- **Languages**: all text is in `common/src/main/assets/i18n/<code>.properties`, one file per language, read by
+  `i18n/Strings.kt` (and the phone's `PhoneStrings.kt`); the pickers list whatever files the app was built with
+  ([TRANSLATING.md](TRANSLATING.md)). `LanguageFilesTest` fails the build when a text the code asks for is missing
+  from English or Portuguese, or a translation breaks a placeholder; other languages may lag behind and show the
+  missing texts in English. The machine and recipe layers return codes, never sentences. The first-run language
+  follows the tablet when there is a file for it, otherwise English. Changing it rebuilds the screens; the recipe
+  filter follows the language's `language.recipes` (en or pt).
 - **Day / night**: `T.apply(night)` swaps the whole palette. Auto follows sunrise and sunset for the location in
   Settings (or an estimate from the time zone) and is checked every 30 s, but never while a field is being edited
   or a dialog is open. A switch re-creates the activity behind a cross-fade; the machine state lives in the

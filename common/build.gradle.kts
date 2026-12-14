@@ -12,6 +12,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     lint { abortOnError = false }
+    // unit tests read the language files from the classpath (mcc.app.i18n.L)
+    sourceSets.getByName("test").resources.srcDir("src/main/assets")
 }
 
 dependencies {

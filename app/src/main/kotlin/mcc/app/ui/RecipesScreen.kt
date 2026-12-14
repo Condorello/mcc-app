@@ -155,7 +155,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
     /** The visible recipes, worked out once per index and language rather than on every key press. */
     private fun rows(): List<Row> {
         val idx = app.index ?: return emptyList()
-        val lang = app.prefs.uiLanguage
+        val lang = S.recipeLanguage
         rowsOf?.let { (i, l) -> if (i === idx && l == lang) return rowsCache }
         rowsCache = idx.visible(lang).map { e ->
             val tags = e.tags.mapTo(LinkedHashSet()) { canonicalTag(it) }
@@ -173,7 +173,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
 
     /** Reads every recipe once (downloading the ones not cached yet) and keeps its ingredient text for the search. */
     private fun indexIngredients() {
-        val entries = app.index?.visible(app.prefs.uiLanguage) ?: return
+        val entries = app.index?.visible(S.recipeLanguage) ?: return
         if (indexing) return
         indexing = true
         Thread({
@@ -524,7 +524,7 @@ class RecipesScreen(app: AppUi) : Screen(app) {
         app.ask(S.aiImport, S.aiImportBody, S.aiImportHint, S.aiImportGo) { input ->
             app.notify(S.aiWorking)
             aiStarted = android.os.SystemClock.elapsedRealtime(); aiTick.run()
-            val lang = app.prefs.uiLanguage
+            val lang = S.recipeLanguage
             Thread {
                 val res = runCatching { ai.importRecipe(input, lang) }
                 // and the other language straight away, so it shows whichever language the machine is set to

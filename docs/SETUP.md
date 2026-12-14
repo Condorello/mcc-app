@@ -81,7 +81,7 @@ keeps opening the launcher, and the app stays one tap away.
    the empty-bowl weight.
 3. Do the supervised tests in [TEST-PLAN.md](TEST-PLAN.md), in order, before cooking anything.
 
-Settings → **Language** (Português / English) and **Appearance** (Auto / Day / Night). For Auto, enter your
+Settings → **Language** (every language the app has; see [TRANSLATING.md](TRANSLATING.md) to add one) and **Appearance** (Auto / Day / Night). For Auto, enter your
 location as `latitude, longitude` so sunrise and sunset are right. Without it, the app estimates them from the
 time zone.
 

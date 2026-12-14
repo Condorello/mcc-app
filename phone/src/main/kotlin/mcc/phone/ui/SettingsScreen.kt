@@ -41,6 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -214,17 +221,56 @@ fun SettingsScreen(modifier: Modifier) {
         Glass(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Label(S.language, Mc.text2, Icon.GLOBE)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("" to S.systemDefault, "pt" to "Português", "en" to "English").forEach { (k, label) ->
-                        FilterChip(selected = lang == k, onClick = {
-                            lang = k; p.language = k; P.set(p.languageCode()); app.notifier.channels(); (ctx as? Activity)?.recreate()
-                        }, label = { Text(label) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Mc.amber, selectedLabelColor = Mc.onAccent))
-                    }
-                }
+                LanguagePicker(lang) { k -> lang = k; p.language = k; P.set(p.languageCode()); app.notifier.channels(); (ctx as? Activity)?.recreate() }
             }
         }
 
         Text("${S.about}: mcc-phone ${BuildConfig.VERSION_NAME} · ${L.s.fontCredit}", style = MaterialTheme.typography.bodySmall, color = Mc.text3)
         Text(S.safetyNote, style = MaterialTheme.typography.bodySmall, color = Mc.text3)
     }
+}
+
+/**
+ * The phone's language: "" (follow the phone) or a language file the app was built with ([L.choices]), so a new
+ * file shows up here with no code change. Up to [L.BUTTONS_MAX] languages they are chips, a tap each; with more, the
+ * current one and a list to pick from, each language in its own name and in the current one.
+ */
+@Composable
+private fun LanguagePicker(selected: String, onPick: (String) -> Unit) {
+    val options = listOf("" to P.s.systemDefault) + L.choices()
+    if (options.size - 1 <= L.BUTTONS_MAX) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (k, label) ->
+                FilterChip(selected = selected == k, onClick = { if (k != selected) onPick(k) }, label = { Text(label) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Mc.amber, selectedLabelColor = Mc.onAccent))
+            }
+        }
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    FilledTonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), shape = smooth(14.dp)) {
+        Text(options.firstOrNull { it.first == selected }?.second ?: selected, modifier = Modifier.weight(1f))
+        McIcon(Icon.DOWN, Mc.text2, 20.dp)
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        icon = { McIcon(Icon.GLOBE, Mc.amber, 26.dp) },
+        title = { Text(L.s.language) },
+        text = {
+            LazyColumn {
+                items(options, key = { it.first }) { (k, label) ->
+                    Row(Modifier.fillMaxWidth().clip(smooth(12.dp)).clickable { open = false; if (k != selected) onPick(k) }
+                        .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected == k, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Mc.amber),
+                            modifier = Modifier.padding(horizontal = 12.dp))
+                        Column(Modifier.padding(vertical = 8.dp)) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge, color = Mc.text)
+                            (if (k.isEmpty()) null else L.nameInActive(k))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Mc.text2) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(L.s.cancel) } },
+    )
 }

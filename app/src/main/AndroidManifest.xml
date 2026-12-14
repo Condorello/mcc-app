@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
+        android:name=".MachineApp"
         android:label="Monsieur Cuisine"
         android:icon="@android:drawable/ic_menu_manage"
         android:allowBackup="false"

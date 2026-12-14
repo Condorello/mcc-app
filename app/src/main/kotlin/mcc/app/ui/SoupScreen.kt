@@ -57,7 +57,7 @@ class SoupScreen(app: AppUi) : Screen(app) {
         right.addView(View(c), LinearLayout.LayoutParams(-1, 0, 1f))
         right.addView(HoldButton(c).apply {
             label = S.soupStart; icon = Icon.PLAY; holdMillis = 0; style(T.AMBER, T.EMBER_HOT)
-            onConfirm = { app.cook(Soup.recipe(Soup.Options(null, kind, blend, onion, saute), app.prefs.uiLanguage)) }
+            onConfirm = { app.cook(Soup.recipe(Soup.Options(null, kind, blend, onion, saute), S.recipeLanguage)) }
         }, LinearLayout.LayoutParams(-1, T.dp(64)))
         page.addView(right, LinearLayout.LayoutParams(0, -1, 1.5f))
         update()

@@ -133,7 +133,7 @@ private fun Ready(s: Importer.State.Ready) {
         (r.servings?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Mc.text2)
     if (s.other != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(false to s.main.language, true to s.other.language).forEach { (other, code) ->
-            FilterChip(selected = showOther == other, onClick = { showOther = other }, label = { Text(if (code == "pt") "Português" else "English") },
+            FilterChip(selected = showOther == other, onClick = { showOther = other }, label = { Text(mcc.app.i18n.L.strings(if (code == "pt") "pt" else "en").languageName) },
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Mc.amber, selectedLabelColor = Mc.onAccent))
         }
     }

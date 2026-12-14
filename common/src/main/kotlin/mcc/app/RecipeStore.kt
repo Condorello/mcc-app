@@ -82,7 +82,7 @@ class RecipeStore(
     private val stockNumber = Regex("^mc[23]-(\\d{5})-")
 
     private val onlineDir get() = File(localDir, "online")
-    private fun onlineLang() = mcc.app.i18n.L.s.code
+    private fun onlineLang() = mcc.app.i18n.L.s.recipeLanguage
 
     /** The online list in the UI language, from the cache, downloaded again when [refresh] and older than a day. */
     private fun onlineIndex(refresh: Boolean): Pair<List<RecipeIndex.Entry>, String?> {
@@ -167,7 +167,7 @@ class RecipeStore(
 
     /** Saves an imported recipe (tagged "My recipes" in its language) and returns it; it shows up in the list after [loadIndex]. */
     fun saveMine(r: Recipe): Recipe {
-        val tag = (if (r.language == "en") mcc.app.i18n.En else mcc.app.i18n.Pt).tagMine
+        val tag = mcc.app.i18n.L.strings(if (r.language == "en") "en" else "pt").tagMine
         val out = r.copy(tags = (listOf(tag) + r.tags.filter { it != tag }).take(4))
         mineDir.mkdirs()
         File(mineDir, out.id + ".json").writeText(Recipe.json.encodeToString(Recipe.serializer(), out))

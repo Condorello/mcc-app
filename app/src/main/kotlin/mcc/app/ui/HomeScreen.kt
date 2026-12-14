@@ -76,7 +76,7 @@ class HomeScreen(app: AppUi) : Screen(app) {
             LinearLayout.LayoutParams(0, T.dp(52), 1f))
         // cleaning is machine care, not a recipe: it has its own button here
         actions.addView(HoldButton(c).apply { label = S.cleanShort; icon = Icon.DROP; holdMillis = 0; style(T.SURFACE_3, T.SURFACE_3)
-            onConfirm = { app.cook(mcc.recipe.Programs.cleaning(app.prefs.uiLanguage)) } },
+            onConfirm = { app.cook(mcc.recipe.Programs.cleaning(S.recipeLanguage)) } },
             LinearLayout.LayoutParams(0, T.dp(52), 1f).apply { leftMargin = T.dp(10) })
         st.addView(actions, LinearLayout.LayoutParams(-1, -2))
         idleActions = actions
@@ -173,7 +173,7 @@ class HomeScreen(app: AppUi) : Screen(app) {
         // automatic programs: one tap loads the program; nothing moves until Start is held on the Cook screen
         val prog = tile()
         val pl = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(T.dp(16), T.dp(18), T.dp(12), T.dp(10)) }
-        val lang = app.prefs.uiLanguage
+        val lang = S.recipeLanguage
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, T.dp(4), T.dp(8)) }
         quickList = list
         fillQuick()
@@ -192,7 +192,7 @@ class HomeScreen(app: AppUi) : Screen(app) {
 
     /** Favourites (most recently added first, up to 8) above the automatic programs; a tap loads it on the Cook screen. */
     private fun fillQuick() {
-        val lang = app.prefs.uiLanguage
+        val lang = S.recipeLanguage
         val keys = app.prefs.favourites.keys
         val favs = app.index?.visible(lang)?.filter { mcc.app.recipeKey(it.id) in keys }?.sortedBy { keys.indexOf(mcc.app.recipeKey(it.id)) }?.take(8).orEmpty()
         val key = lang + "|" + favs.joinToString { it.id }
@@ -349,10 +349,10 @@ class HomeScreen(app: AppUi) : Screen(app) {
             if (cookImageFor != r.id) { cookImageFor = r.id; ImageLoader.load(app.store, r.image, cookImage, T.dp(560)) }
         } else {
             cookTitle.put(S.whatCooking)
-            cookSub.put(S.recipesTapBrowse(app.index?.visible(app.prefs.uiLanguage)?.size ?: 0))
+            cookSub.put(S.recipesTapBrowse(app.index?.visible(S.recipeLanguage)?.size ?: 0))
             cookCta.label = S.browseRecipes
             cookLabel.put(S.navRecipes.uppercase(S.locale))
-            val hero = app.index?.visible(app.prefs.uiLanguage)?.filter { it.image != null && !it.id.startsWith("program-") }
+            val hero = app.index?.visible(S.recipeLanguage)?.filter { it.image != null && !it.id.startsWith("program-") }
                 ?.let { l -> if (l.isEmpty()) null else l[((System.currentTimeMillis() / 86_400_000L).toInt() and 0x7fffffff) % l.size] }
             if (hero != null && cookImageFor != hero.id) { cookImageFor = hero.id; ImageLoader.load(app.store, hero.image, cookImage, T.dp(560)) }
         }

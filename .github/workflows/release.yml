@@ -55,7 +55,7 @@ jobs:
           MCC_KEYSTORE_PASSWORD: ${{ secrets.MCC_KEYSTORE_PASSWORD }}
           MCC_KEY_ALIAS: ${{ secrets.MCC_KEY_ALIAS }}
           MCC_KEY_PASSWORD: ${{ secrets.MCC_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon ${MCC_SUFFIX:+-PmccVersionSuffix=$MCC_SUFFIX} :link:test :machine:test :recipe:test :common:testDebugUnitTest :app:assembleRelease :phone:assembleRelease
+        run: ./gradlew --no-daemon ${MCC_SUFFIX:+-PmccVersionSuffix=$MCC_SUFFIX} :link:test :machine:test :recipe:test :common:testDebugUnitTest :phone:testDebugUnitTest :app:assembleRelease :phone:assembleRelease
       - name: Collect, verify and checksum
         run: |
           rm -f "$RUNNER_TEMP/release.jks"

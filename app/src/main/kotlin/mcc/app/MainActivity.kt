@@ -115,7 +115,6 @@ class MainActivity : Activity(), AppUi {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         T.init(this)
         prefs = Prefs(this)
-        L.set(prefs.uiLanguage)
         Sun.where = prefs.latLon
         T.apply(night = wantNight())
         store = RecipeStore(this, { prefs.onlineRecipes }, { prefs.onlineMembers }, { prefs.moulinexRecipes }) { prefs.repoUrl }

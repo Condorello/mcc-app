@@ -74,7 +74,7 @@ without the stock cooking app.
   machine", cook-along pages, a shopping list, recipe import (share a page or video to it), a home-screen widget and
   a Quick Settings tile. Works on phones without Google services and adapts to foldables.
 - **The RGB LED** shows the state (idle, running, heating, done, error), as in the stock app.
-- **Day and night looks** (Auto follows sunrise and sunset), **English and European Portuguese**.
+- **Day and night looks** (Auto follows sunrise and sunset), **English and European Portuguese**, and more languages as plain text files ([how to translate](docs/TRANSLATING.md)).
 - **Opens at startup** (on by default), while the Home button keeps opening the launcher you chose.
 - Fast on the 2015-era tablet: 1–6 % CPU at idle, a fixed 100 ms machine loop.
 
