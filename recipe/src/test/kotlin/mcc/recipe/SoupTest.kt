@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class SoupTest {
     private val combos = Soup.Kind.values().flatMap { k ->
-        (listOf<Int?>(null) + (Soup.MIN_VEG..Soup.MAX_VEG step 100)).flatMap { g -> (0..Soup.BLEND_MAX).flatMap { b -> listOf(true, false).map { Soup.Options(g, k, b, it) } } }
+        (listOf<Int?>(null) + (Soup.MIN_VEG..Soup.MAX_VEG step 100)).flatMap { g -> (0..Soup.BLEND_MAX).flatMap { b -> listOf(true, false).flatMap { on -> listOf(true, false).map { Soup.Options(g, k, b, on, it) } } } }
     }
 
     @Test fun everyCombinationFitsTheBowlAndTheLimits() {
@@ -15,9 +15,9 @@ class SoupTest {
         for (o in combos) for (lang in listOf("en", "pt")) {
             val p = Soup.plan(o)
             val r = Soup.recipe(o, lang)
-            assertTrue(p.vegGrams + p.waterGrams + (if (o.onionBase) 140 else 0) <= Soup.MAX_TOTAL, "$o overfills the bowl")
+            assertTrue(p.vegGrams + p.waterGrams + (if (o.onionBase) 140 else 0) + (if (o.saute && !o.onionBase) 20 else 0) <= Soup.MAX_TOTAL, "$o overfills the bowl")
             assertTrue(p.waterGrams >= 300, "$o: too little water to cook")
-            assertTrue(p.cookSeconds in 600..2100, "$o: ${p.cookSeconds} s")
+            assertTrue(p.cookSeconds in 900..2700, "$o: ${p.cookSeconds} s")
             // the same check the repository build does: speeds, temperatures and times the machine accepts
             assertEquals(emptyList(), r.validate(), "$o")
             assertEquals(emptyList(), RecipeFit.problems(r, RecipeFit.SPECIAL), "$o")
@@ -68,5 +68,36 @@ class SoupTest {
         assertEquals(null, Soup.measured(draft, 2000), "too much for the bowl")
         assertEquals(null, Soup.measured(draft, 100))
         assertEquals(Soup.measured(draft, 900), Soup.measured(r, 900), "the options survive a re-measure")
+    }
+
+    @Test fun theCookingTimeIncludesComingToTheBoil() {
+        // yesterday's soup: 800 g mixed, smooth, onion base; 18 min left the vegetables hard
+        val p = Soup.plan(Soup.Options(800, Soup.Kind.MIXED, 2))
+        assertTrue(p.cookSeconds >= 27 * 60, "${p.cookSeconds} s")
+        val full = Soup.plan(Soup.Options(1200, Soup.Kind.FIRM, 0))
+        assertTrue(full.cookSeconds <= 45 * 60)
+    }
+
+    @Test fun smoothBlendsLongerAndEndsAtTen() {
+        val smooth = Soup.blendSegments(2)
+        assertTrue(smooth.sumOf { it.seconds } >= 90)
+        assertEquals(10, smooth.last().speed)
+        assertTrue(Soup.blendSegments(3).sumOf { it.seconds } > smooth.sumOf { it.seconds })
+    }
+
+    @Test fun sauteingTheVegetables() {
+        for (onion in listOf(true, false)) {
+            val draft = Soup.recipe(Soup.Options(kind = Soup.Kind.MIXED, blend = 2, onionBase = onion, saute = true), "pt")
+            val veg = draft.steps.indexOfFirst { it is Step.Weigh && it.measure }
+            val water = draft.steps.indexOfLast { it is Step.Weigh && !it.measure }
+            val saute = draft.steps.indexOfLast { it is Step.Machine && it.mode == Mode.ROAST }
+            assertTrue(saute in (veg + 1) until water, "sautéed after the vegetables, before the water (onion $onion)")
+            // without the onion base the oil comes in for the sauté
+            assertEquals(!onion, draft.steps.subList(veg, saute).any { it is Step.Weigh && it.grams == 20 })
+            val r = Soup.measured(draft, 700)!!
+            assertTrue(r.steps.any { it is Step.Machine && it.mode == Mode.ROAST && it.text.contains("legumes") }, "the option survives the weighing")
+        }
+        val plain = Soup.recipe(Soup.Options(700, Soup.Kind.MIXED, 2, onionBase = false), "en")
+        assertTrue(plain.steps.none { it is Step.Machine && it.mode == Mode.ROAST }, "off by default")
     }
 }

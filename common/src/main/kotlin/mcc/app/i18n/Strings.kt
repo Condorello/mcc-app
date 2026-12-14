@@ -90,7 +90,7 @@ abstract class Strings {
     abstract val soupTitle: String; abstract val soupSubtitle: String; abstract val soupVeg: String; abstract val soupVegHelp: String
     abstract val soupKind: String; abstract val soupTender: String; abstract val soupMixed: String; abstract val soupFirm: String; abstract val soupKindHelp: String
     abstract val soupTexture: String; abstract val soupChunky: String; abstract val soupRustic: String; abstract val soupSmooth: String; abstract val soupVelvety: String
-    abstract val soupOnion: String; abstract val soupOnionHelp: String; abstract val soupStart: String; abstract val soupTile: String; abstract val soupTileMeta: String
+    abstract val soupOnion: String; abstract val soupOnionHelp: String; abstract val soupSaute: String; abstract val soupSauteHelp: String; abstract val soupStart: String; abstract val soupTile: String; abstract val soupTileMeta: String
     abstract fun soupExample(veg: Int, water: Int, minutes: Int, portions: Int): String
     abstract fun wrongAmount(g: Int?, min: Int, max: Int): String; abstract fun upTo(g: Int): String
     abstract fun recipeReadyAt(t: String): String; abstract val tagCooked: String
@@ -319,6 +319,7 @@ object En : Strings() {
     override val soupKindHelp = "Tender: courgette, leek, spinach, tomato. Firm: potato, carrot, pumpkin, turnip."
     override val soupTexture = "Texture"; override val soupChunky = "Chunky"; override val soupRustic = "Rustic"; override val soupSmooth = "Smooth"; override val soupVelvety = "Velvety"
     override val soupOnion = "Onion and garlic base"; override val soupOnionHelp = "Softened in olive oil first: more flavour."
+    override val soupSaute = "Sauté the vegetables"; override val soupSauteHelp = "5 min in olive oil before the water: richer."
     override val soupStart = "Prepare the soup"; override val soupTile = "Any-vegetable soup"; override val soupTileMeta = "by weight · 100 °C"
     override fun recipeReadyAt(t: String) = "ready about $t"; override val tagCooked = "Cooked lately"
     override val autoWeighSetting = "Hands-free weighing"
@@ -631,6 +632,7 @@ object Pt : Strings() {
     override val soupKindHelp = "Tenros: courgette, alho-francês, espinafres, tomate. Rijos: batata, cenoura, abóbora, nabo."
     override val soupTexture = "Textura"; override val soupChunky = "Com pedaços"; override val soupRustic = "Rústica"; override val soupSmooth = "Cremosa"; override val soupVelvety = "Aveludada"
     override val soupOnion = "Base de cebola e alho"; override val soupOnionHelp = "Refogada em azeite primeiro: mais sabor."
+    override val soupSaute = "Refogar os legumes"; override val soupSauteHelp = "5 min em azeite antes da água: mais rica."
     override val soupStart = "Preparar a sopa"; override val soupTile = "Sopa de quaisquer legumes"; override val soupTileMeta = "pelo peso · 100 °C"
     override fun recipeReadyAt(t: String) = "pronta por volta das $t"; override val tagCooked = "Feitas há pouco"
     override val autoWeighSetting = "Pesagem sem mãos"

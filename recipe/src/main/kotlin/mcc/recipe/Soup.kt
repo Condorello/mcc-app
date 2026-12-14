@@ -23,33 +23,46 @@ object Soup {
     const val MAX_TOTAL = 2000
     /** Onion base: onion, garlic and olive oil. */
     private const val BASE_GRAMS = 140
+    /** Olive oil for sautéing the vegetables when there is no onion base (which brings its own). */
+    private const val SAUTE_OIL = 20
+    /** Sautéing the vegetables, in seconds. */
+    private const val SAUTE_SECONDS = 300
 
     /** [vegGrams]: null until the vegetables are weighed. */
-    data class Options(val vegGrams: Int? = null, val kind: Kind = Kind.MIXED, val blend: Int = 2, val onionBase: Boolean = true)
+    /** [saute]: the vegetables are sautéed in olive oil before the water goes in. */
+    data class Options(val vegGrams: Int? = null, val kind: Kind = Kind.MIXED, val blend: Int = 2, val onionBase: Boolean = true,
+                       val saute: Boolean = false)
+
+    private fun extras(o: Options) = (if (o.onionBase) BASE_GRAMS else 0) + (if (o.saute && !o.onionBase) SAUTE_OIL else 0)
 
     data class Plan(val vegGrams: Int, val waterGrams: Int, val cookSeconds: Int, val portions: Int)
 
     /** Water, cooking time and portions for [o]. */
     fun plan(o: Options): Plan {
         val veg = (o.vegGrams ?: DRAFT_VEG).coerceIn(MIN_VEG, MAX_VEG)
-        val extras = if (o.onionBase) BASE_GRAMS else 0
+        val extras = extras(o)
         // blended soups are thick with about as much water as vegetables; a chunky soup is more of a broth
         val ratio = if (o.blend > 0) 1.0 else 1.4
-        val water = (minOf(veg * ratio, (MAX_TOTAL - veg - extras).toDouble()) / 50).roundToInt() * 50
-        val base = when (o.kind) { Kind.TENDER -> 12.0; Kind.MIXED -> 18.0; Kind.FIRM -> 22.0 }
+        // to the nearest 50 g, but never over what the bowl holds (rounded down then)
+        val water = minOf((veg * ratio / 50).roundToInt() * 50, (MAX_TOTAL - veg - extras) / 50 * 50)
+        val total = veg + water + extras
+        // minutes at the boil
+        val simmer = when (o.kind) { Kind.TENDER -> 12.0; Kind.MIXED -> 20.0; Kind.FIRM -> 25.0 }
         // chopped by the machine first (soups to be blended) cooks faster than pieces cut by hand
         val cut = if (o.blend > 0) 0.85 else 1.0
-        // more in the bowl takes longer to come to the boil: about a minute per extra 250 g over 1 kg
-        val heatUp = (veg + water + extras - 1000).coerceAtLeast(0) / 250.0
-        val minutes = (base * cut + heatUp).coerceIn(10.0, 35.0)
-        val total = veg + water + extras
+        // The step's time includes coming to the boil, which is most of it for a full bowl: from tap water (~15 °C) at
+        // about 850 W in the water, 4.18 J/g·K × 85 K / 850 W ≈ 0.42 s per gram (1.7 kg ≈ 12 min). The first version
+        // only counted a minute per 250 g over 1 kg, and the vegetables came out hard.
+        val heatUp = total * 0.42 / 60
+        val minutes = (simmer * cut + heatUp).coerceIn(15.0, 45.0)
         return Plan(veg, water, (minutes * 60).roundToInt() / 30 * 30, maxOf(1, (total / 300.0).roundToInt()))
     }
 
     fun blendSegments(level: Int): List<Segment> = when (level.coerceIn(1, BLEND_MAX)) {
-        1 -> listOf(Segment(10, 4), Segment(20, 6))
-        2 -> listOf(Segment(10, 4), Segment(10, 6), Segment(40, 8))
-        else -> listOf(Segment(10, 4), Segment(10, 6), Segment(10, 8), Segment(60, 10))
+        // longer than the first version, which left a "smooth" soup with bits in it
+        1 -> listOf(Segment(10, 4), Segment(20, 6), Segment(20, 7))
+        2 -> listOf(Segment(10, 4), Segment(10, 6), Segment(20, 8), Segment(60, 10))
+        else -> listOf(Segment(10, 4), Segment(10, 6), Segment(10, 8), Segment(120, 10))
     }
 
     private const val REF = "soup:"
@@ -61,7 +74,7 @@ object Soup {
         if (!isSoup(r) || grams !in MIN_VEG..MAX_VEG) return null
         val parts = r.source!!.ref!!.removePrefix(REF).split(':')
         val kind = runCatching { Kind.valueOf(parts[0]) }.getOrNull() ?: return null
-        val o = Options(grams, kind, parts.getOrNull(1)?.toIntOrNull() ?: 2, parts.getOrNull(2) != "0")
+        val o = Options(grams, kind, parts.getOrNull(1)?.toIntOrNull() ?: 2, parts.getOrNull(2) != "0", parts.getOrNull(3) == "1")
         return recipe(o, r.language ?: "pt")
     }
 
@@ -98,6 +111,14 @@ object Soup {
             steps += Step.Weigh(t("Add the vegetables cut into small cubes (1 to 2 cm), the firm ones the smallest, as many as you like.",
                 "Junte os legumes cortados em cubos pequenos (1 a 2 cm), os mais rijos mais pequenos, os que quiser.") + weigh, MAX_VEG, measure = true)
         }
+        if (o.saute) {
+            if (!o.onionBase) {
+                ingredients += t("$SAUTE_OIL g olive oil", "$SAUTE_OIL g de azeite")
+                steps += Step.Weigh(t("Add the olive oil.", "Junte o azeite."), SAUTE_OIL)
+            }
+            steps += Step.Machine(t("Sauté the vegetables (the blade turns now and then).", "Refogar os legumes (a lâmina roda de vez em quando)."),
+                Mode.ROAST, listOf(Segment(SAUTE_SECONDS, 0, 120)))
+        }
         steps += Step.Weigh(t("Add the water and the salt.", "Junte a água e o sal."), p.waterGrams)
         // chunky: reverse at speed 1, the blunt side of the blade stirs without cutting the pieces
         steps += Step.Machine(t("Cook the soup.", "Cozer a sopa."), Mode.RUN, listOf(Segment(p.cookSeconds, 1, 100, reverse = !blended)))
@@ -106,14 +127,14 @@ object Soup {
             steps += Step.Machine(t("Blend, speeding up gradually.", "Triturar, aumentando a velocidade aos poucos."), Mode.RUN, blendSegments(o.blend))
         }
         steps += Step.Instruction(t("Taste, adjust the salt and serve with a drizzle of olive oil.", "Prove, rectifique o sal e sirva com um fio de azeite."))
-        val total = p.vegGrams + p.waterGrams + (if (o.onionBase) BASE_GRAMS else 0)
+        val total = p.vegGrams + p.waterGrams + extras(o)
         return Recipe(
             format = Recipe.FORMAT, id = "program-soup-$lang", title = t("Vegetable soup", "Sopa de legumes"), language = lang,
             image = Programs.ASSET + "reheat.jpg", // the bundled vegetable-soup photo (credits in THIRD-PARTY.md)
             servings = if (weighed) t("${p.portions} portions", "${p.portions} doses") else null,
-            totalMinutes = (p.cookSeconds / 60) + (if (o.onionBase) 6 else 0) + 5,
+            totalMinutes = (p.cookSeconds / 60) + (if (o.onionBase) 6 else 0) + (if (o.saute) SAUTE_SECONDS / 60 + 1 else 0) + 6,
             tags = listOf(if (lang == "pt") Programs.TAG_PT else Programs.TAG_EN),
-            source = Source(kind = "program", ref = REF + "${o.kind}:${o.blend}:${if (o.onionBase) 1 else 0}"),
+            source = Source(kind = "program", ref = REF + "${o.kind}:${o.blend}:${if (o.onionBase) 1 else 0}:${if (o.saute) 1 else 0}"),
             ingredients = listOf(IngredientGroup(items = ingredients.map { Ingredient(it) })), steps = steps,
             notes = listOf(if (weighed) t("Worked out for $total g in the bowl. If the vegetables are still firm, cook 5 more minutes at 100 °C, speed 1, in Manual.",
                 "Calculada para $total g no copo. Se os legumes ainda estiverem rijos, coza mais 5 minutos a 100 °C, velocidade 1, no Manual.")

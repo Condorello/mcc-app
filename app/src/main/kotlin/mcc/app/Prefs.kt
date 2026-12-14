@@ -70,6 +70,9 @@ class Prefs(context: Context) {
     var soupOnion: Boolean
         get() = sp.getBoolean("soupOnion", true)
         set(v) = sp.edit().putBoolean("soupOnion", v).apply()
+    var soupSaute: Boolean
+        get() = sp.getBoolean("soupSaute", false)
+        set(v) = sp.edit().putBoolean("soupSaute", v).apply()
 
     /** UI language: "pt" (European Portuguese) or "en". */
     var uiLanguage: String
